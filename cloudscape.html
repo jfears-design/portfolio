@@ -39,7 +39,12 @@ a{color:#9ccbff}a:hover{color:#ffffff}
 @keyframes csGlow{0%{transform:translate(0,0) rotate(0deg)}100%{transform:translate(4%,-3%) rotate(8deg)}}
 @media (prefers-reduced-motion:reduce){.cs-shot,.cs-dot,.cs-ring,.cs-glow{animation:none}.cs-shot:first-of-type{opacity:1}.cs-dot{display:none}}
 /* Back to work tucks away while reading down and slides back in as soon as you scroll up */
-.to-work{transition:transform .45s cubic-bezier(.2,.7,.2,1),opacity .3s ease}
+.to-work{transition:transform .45s cubic-bezier(.2,.7,.2,1),opacity .3s ease,background-color .2s ease,box-shadow .2s ease,color .2s ease}
+/* At the top of the page it matches the home page buttons: no fill, a pill on hover, a deeper pill when pressed.
+   Once you've scrolled into the page it keeps its frosted pill so it stays readable over the content. */
+.to-work:not(.lifted){background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+@media (hover:hover){.to-work:not(.lifted):hover{background:color-mix(in srgb,currentColor 16%,transparent)!important}}
+.to-work:not(.lifted):active{background:color-mix(in srgb,currentColor 26%,transparent)!important}
 .to-work.tucked{transform:translateY(-80px);opacity:0;pointer-events:none}
 .to-work.tucked:focus-visible{transform:none;opacity:1}
 </style>
@@ -388,6 +393,7 @@ a{color:#9ccbff}a:hover{color:#ffffff}
 })();
 </script>
 <script>(()=>{const b=document.querySelector(".to-work");if(!b)return;let y=scrollY;
-addEventListener("scroll",()=>{const n=scrollY;if(Math.abs(n-y)<8)return;b.classList.toggle("tucked",n>y);y=n},{passive:true})})();</script>
+const lift=()=>b.classList.toggle("lifted",scrollY>60);lift();
+addEventListener("scroll",()=>{lift();const n=scrollY;if(Math.abs(n-y)<8)return;b.classList.toggle("tucked",n>y);y=n},{passive:true})})();</script>
 </body>
 </html>
