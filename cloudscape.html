@@ -38,6 +38,10 @@ a{color:#9ccbff}a:hover{color:#ffffff}
 .cs-glow{animation:csGlow 18s ease-in-out infinite alternate}
 @keyframes csGlow{0%{transform:translate(0,0) rotate(0deg)}100%{transform:translate(4%,-3%) rotate(8deg)}}
 @media (prefers-reduced-motion:reduce){.cs-shot,.cs-dot,.cs-ring,.cs-glow{animation:none}.cs-shot:first-of-type{opacity:1}.cs-dot{display:none}}
+/* Back to work tucks away while reading down and slides back in as soon as you scroll up */
+.to-work{transition:transform .45s cubic-bezier(.2,.7,.2,1),opacity .3s ease}
+.to-work.tucked{transform:translateY(-80px);opacity:0;pointer-events:none}
+.to-work.tucked:focus-visible{transform:none;opacity:1}
 </style>
 <style>html{scroll-behavior:smooth;color-scheme:dark}body{font-family:"Fustat",system-ui,sans-serif;color:#d5dde8;font-size:17px;line-height:1.6}@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}</style>
 <style>
@@ -67,7 +71,7 @@ a{color:#9ccbff}a:hover{color:#ffffff}
 
 <header style="background: radial-gradient(ellipse 80% 100% at 50% 0%, #2b86d9 0%, #0972d3 60%, #0861b5 100%); color: #ffffff; padding-bottom: 248px">
   <div class="wide" style="padding-top: 18px; height: 44px">
-    <a href="index.html#cloudscape" style="position: fixed; top: 18px; left: calc(max(20px, calc((100vw - 1200px) / 2)) - 16px); z-index: 100; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; border-radius: 999px; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; background: rgba(8,20,44,.42); -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), 0 4px 14px -4px rgba(3,10,24,.45)"><svg width="22" height="13" viewBox="0 0 22.4296 12.6209" aria-hidden="true" style="transform: scaleX(-1)"><path d="M16.119 0L15.0584 1.06064L19.5583 5.5605H0V7.06055H19.5581L15.0584 11.5603L16.119 12.6209L22.4296 6.31045L16.119 0Z" fill="currentColor"></path></svg>Back to work</a>
+    <a class="to-work" href="index.html#cloudscape" style="position: fixed; top: 18px; left: calc(max(20px, calc((100vw - 1200px) / 2)) - 16px); z-index: 100; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; border-radius: 999px; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; background: rgba(8,20,44,.42); -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), 0 4px 14px -4px rgba(3,10,24,.45)"><svg width="22" height="13" viewBox="0 0 22.4296 12.6209" aria-hidden="true" style="transform: scaleX(-1)"><path d="M16.119 0L15.0584 1.06064L19.5583 5.5605H0V7.06055H19.5581L15.0584 11.5603L16.119 12.6209L22.4296 6.31045L16.119 0Z" fill="currentColor"></path></svg>Back to work</a>
   </div>
   <div id="top" class="wide" style="padding-top: clamp(16px, 2vw, 28px); display: flex; flex-wrap: wrap; align-items: flex-end; gap: 32px clamp(40px, 7vw, 112px)">
     <div style="flex: 1 1 520px; min-width: 0">
@@ -383,5 +387,7 @@ a{color:#9ccbff}a:hover{color:#ffffff}
   addEventListener('scroll',check,{passive:true});addEventListener('resize',check);setTimeout(check,300);
 })();
 </script>
+<script>(()=>{const b=document.querySelector(".to-work");if(!b)return;let y=scrollY;b.classList.add("tucked");
+addEventListener("scroll",()=>{const n=scrollY;if(Math.abs(n-y)<8)return;b.classList.toggle("tucked",n>y);y=n},{passive:true})})();</script>
 </body>
 </html>
