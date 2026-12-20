@@ -357,7 +357,10 @@ body.paused *{animation-play-state:paused!important}
 .chips.multi .go{background:var(--blue-700);border-color:var(--blue-700);color:#fff}
 .chips.multi .go:disabled{opacity:.35}
 .ok .sent{margin:0 12px 10px;background:var(--blue-50);color:var(--blue-900);border-radius:8px;padding:6px 9px;font-size:11.5px;font-weight:600}
-.ok .oa .rep{background:var(--blue-700);border-color:var(--blue-700);color:#fff}
+.ok .oa .rep{background:var(--blue-700);border-color:var(--blue-700);color:#fff;height:42px;font-size:13px}
+.ok .oa{gap:8px;padding:0 12px 10px}
+.ok .oa:last-child{padding-bottom:14px}
+.ok .oa button{height:38px;font-size:12px;white-space:nowrap;padding:0 10px}
 .report{position:absolute;inset:0;z-index:30;background:#fff;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .6s var(--ease-out)}
 .report.on{transform:none}
 .report .rh{display:flex;align-items:center;justify-content:space-between;padding:54px 18px 12px;border-bottom:1px solid var(--grey-100)}
@@ -837,8 +840,8 @@ async function connect(){
   $('#sbg').classList.remove('on');$('#sheet').classList.remove('on');a.classList.add('locked');$('#bookBtn').textContent='✓ Booked';
   await sleep(500);
   const ok=await hana("You're all set! See you there, and congratulations again. 💙",{ex:'excited',wait:800});
-  const c=document.createElement('div');c.className='ok';c.innerHTML=`<div class="oh">✓ Booked with Advisor Sato</div><div class="ob"><b>${dn} · ${tn}</b><span>${hw==='Video call'?(CH==='line'?'Video call · link sent here in LINE':'Video call · link sent by text'):'Shibuya branch, 2-1 Dogenzaka · 3 min from the station'}</span></div><div class="sent">✓ Your details and shortlist were sent to Advisor Sato</div><div class="oa"><button class="rep" id="repBtn">⤓ Download report</button><button>Add to calendar</button></div>`;
-  ok.append(c);scrollDown();$('#repBtn').addEventListener('click',()=>openReport(dn,tn,hw));
+  const c=document.createElement('div');c.className='ok';c.innerHTML=`<div class="oh">✓ Booked with Advisor Sato</div><div class="ob"><b>${dn} · ${tn}</b><span>${hw==='Video call'?(CH==='line'?'Video call · link sent here in LINE':'Video call · link sent by text'):'Shibuya branch, 2-1 Dogenzaka · 3 min from the station'}</span></div><div class="sent">✓ Your details and shortlist were sent to Advisor Sato</div><div class="oa"><button class="rep" id="repBtn">⤓ Download your report</button></div><div class="oa"><button id="calBtn">Add to calendar</button><button id="txtBtn">Text me a reminder</button></div>`;
+  ok.append(c);scrollDown();$('#repBtn').addEventListener('click',()=>openReport(dn,tn,hw));$('#calBtn').addEventListener('click',e=>{e.target.textContent='✓ Added to calendar';toast('Added to your calendar')});$('#txtBtn').addEventListener('click',e=>{e.target.textContent='✓ Reminder set';toast('We\'ll text you the day before')});
   log('⟳','#E8F4FD','Lead YT-10234 created in Salesforce','Source, goals, profile, shortlist and transcript attached · Advisor Sato notified');log('⤓','#EEF9FF','Report ready','A summary of the chat the customer can download and keep');
   await sleep(900);
   briefing(dn,tn,hw);
