@@ -346,6 +346,34 @@ body.paused *{animation-play-state:paused!important}
 .demo .lab{padding:0 8px;color:#9FB6D9}
 .demo.hide{display:none}
 
+/* profile summary, multi-select, report */
+.prof{display:grid;gap:0;margin-top:8px;border:1px solid var(--grey-200);border-radius:12px;background:#fff;overflow:hidden}
+.prof div{display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px;padding:7px 11px;border-top:1px solid var(--grey-100);font-size:12px}
+.prof div:first-child{border-top:0}
+.prof span{color:var(--grey-700)}
+.prof b{font-weight:600}
+.chips.multi button.sel{background:var(--blue-700);border-color:var(--blue-700);color:#fff}
+.chips.multi button.sel::before{content:'✓ '}
+.chips.multi .go{background:var(--blue-700);border-color:var(--blue-700);color:#fff}
+.chips.multi .go:disabled{opacity:.35}
+.ok .sent{margin:0 12px 10px;background:var(--blue-50);color:var(--blue-900);border-radius:8px;padding:6px 9px;font-size:11.5px;font-weight:600}
+.ok .oa .rep{background:var(--blue-700);border-color:var(--blue-700);color:#fff}
+.report{position:absolute;inset:0;z-index:30;background:#fff;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .6s var(--ease-out)}
+.report.on{transform:none}
+.report .rh{display:flex;align-items:center;justify-content:space-between;padding:54px 18px 12px;border-bottom:1px solid var(--grey-100)}
+.report .rh b{font-size:16px;font-weight:600}
+.report .rh button{width:36px;height:36px;border-radius:50%;background:var(--grey-50);font-size:14px}
+.report .rb{flex:1;overflow-y:auto;padding:14px 18px}
+.report .rt{font-size:11.5px;color:var(--grey-700);margin-bottom:6px}
+.report h4{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--blue-700);margin:14px 0 4px}
+.report p{font-size:13px}
+.report .rr{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px solid var(--grey-100)}
+.report .rr b{font-weight:600}
+.report .rr.tot{border:0;color:var(--blue-900)}
+.report .rn{margin-top:16px;font-size:11px;color:var(--grey-700);background:var(--grey-50);border-radius:8px;padding:8px 10px}
+.report .rf{padding:12px 18px 30px}
+@media (max-width:760px){.report .rh{padding-top:16px}}
+
 /* ============ visitor mode (jfears.com/ryoma/chat) ============ */
 html[data-mode=visitor] .left,html[data-mode=visitor] .right,html[data-mode=visitor] .demo{display:none!important}
 html[data-mode=visitor] .stage{grid-template-columns:auto;justify-content:center}
@@ -450,7 +478,7 @@ html[data-mode=visitor] body{position:fixed;inset:0}
       <span class="honest">Roadmap concept · never built</span>
     </div>
     <div class="stages" id="stages"><span data-s="meet"><i></i>Meet</span><span data-s="learn"><i></i>Learn</span><span data-s="compare"><i></i>Compare</span><span data-s="connect"><i></i>Connect</span></div>
-    <div class="setup"><span>Where the QR code goes depends on how the client set up Ryoma</span><div class="seg" id="seg"><button data-v="landing">Landing page</button><button data-v="line">Straight to LINE</button><button data-v="web">Web chat page</button><button data-v="site">Client's mobile site</button><button data-v="app">Client's app</button></div></div>
+    <div class="setup"><span>Where the QR code goes depends on how the client set up Ryoma</span><div class="seg" id="seg"><button data-v="landing">Landing page</button><button data-v="web">Web chat page</button><button data-v="site">Client's mobile site</button><button data-v="app">Client's app</button></div></div>
     <div class="scene" id="scene">
       <img class="photo" src="subway-poster.jpg" loading="lazy" alt="Hoshi Mutual poster with Hana and a QR code on a station platform">
       <div class="qrhot" id="pqr"></div>
@@ -518,7 +546,7 @@ html[data-mode=visitor] body{position:fixed;inset:0}
 
       <!-- chat -->
       <div class="scr off" id="chat">
-        <div class="ah"><span class="back">‹</span><div class="av" id="hav"></div><div class="who"><b>Hana</b><span>AI assistant</span></div><button class="slbtn" id="slBtn" aria-label="Your shortlist">☆<i id="slCount">0</i></button><div class="lang"><span class="on">EN</span><span class="jp">日本語</span></div><span class="x">✕</span></div>
+        <div class="ah"><span class="back">‹</span><div class="av" id="hav"></div><div class="who"><b>Hana</b><span>AI assistant</span></div><button class="slbtn" id="slBtn" aria-label="Your shortlist">☆<i id="slCount">0</i></button><span class="x">✕</span></div>
         <div class="ab" id="ab"></div>
         <div class="hmorph" id="hmorph"></div>
         <div class="af"><span class="plus">+</span><div class="f" id="field">Ask Hana anything</div><button class="send" aria-label="Send"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
@@ -646,6 +674,26 @@ async function chips(list,pick){const c=document.createElement('div');c.classNam
   const btns=[...c.querySelectorAll('button')];
   const chosen=await new Promise(res=>{let done=false;btns.forEach((b,i)=>b.addEventListener('click',()=>{if(done)return;done=true;tapAt(b);res(i)}));autoAfter(1300,()=>done,()=>{done=true;tapAt(btns[pick]);res(pick)})});
   btns[chosen].classList.add('pick');await sleep(300);c.classList.add('used');await me(list[chosen]);return chosen}
+/* what Hana learns about the customer */
+const P={goals:[],income:'Not shared',family:[],cover:'Not shared',life:[]};
+async function multi(list,picks,key){const c=document.createElement('div');c.className='chips multi';c.innerHTML=list.map(t=>`<button>${t}</button>`).join('')+'<button class="go" disabled>Continue ›</button>';ab().append(c);scrollDown();
+  const btns=[...c.querySelectorAll('button:not(.go)')],go=c.querySelector('.go');
+  btns.forEach(b=>b.addEventListener('click',()=>{b.classList.toggle('sel');go.disabled=!c.querySelector('button.sel:not(.go)')}));
+  await new Promise(res=>{let done=false;go.addEventListener('click',()=>{if(done||go.disabled)return;done=true;tapAt(go);res()});
+    autoAfter(1300,()=>done,async()=>{for(const i of picks){if(!btns[i].classList.contains('sel')){tapAt(btns[i]);btns[i].classList.add('sel');await sleep(380)}}go.disabled=false;await sleep(300);done=true;tapAt(go);res()})});
+  const chosen=btns.filter(b=>b.classList.contains('sel')).map(b=>b.textContent);await sleep(250);c.classList.add('used');await me(chosen.join(', '));return chosen}
+function openReport(dn,tn,hw){let r=$('#report');if(!r){r=document.createElement('div');r.id='report';r.className='report';$('#chat').append(r)}
+  r.innerHTML=`<div class="rh"><b>Your Hoshi Mutual summary</b><button aria-label="Close">✕</button></div><div class="rb">
+   <div class="rt">Prepared by Hana, AI assistant · Tue, Jan 6, 2026</div>
+   <h4>Your goals</h4><p>${P.goals.join(', ')}</p>
+   <h4>About you</h4><p>${P.family.join(', ')} · ${P.income} a year · ${P.cover} · ${P.life.join(', ')}</p>
+   <h4>Your shortlist</h4>${SL.length?SL.map(n=>`<div class="rr"><span>${n}</span><b>${PLANS[n]}</b></div>`).join('')+`<div class="rr tot"><span>Total</span><b>about ${yen(slTotal())}/mo</b></div>`:'<p>Nothing saved</p>'}
+   <h4>Your appointment</h4><p>${dn} · ${tn} · ${hw} with Advisor Sato</p>
+   <h4>Questions for your advisor</h4><p>Does this overlap with my coverage from work?</p>
+   <div class="rn">Hana is an AI assistant, not a licensed advisor. Prices are estimates until your advisor confirms them. Sample report for this concept prototype.</div></div>
+   <div class="rf"><button class="cta" id="repDl">⤓ Save as PDF</button></div>`;
+  r.classList.add('on');r.querySelector('.rh button').onclick=()=>r.classList.remove('on');$('#repDl').onclick=()=>{toast('Report saved');r.classList.remove('on')};
+  log('⤓','#EEF9FF','Report downloaded','The customer kept a copy of their summary')}
 async function fillField(el,text){el.classList.add('focus');el.innerHTML='<span class="cur"></span>';for(let i=0;i<text.length;i++){el.innerHTML=text.slice(0,i+1).replace(/</g,'&lt;')+'<span class="cur"></span>';await sleep(45)}el.textContent=text;el.classList.remove('focus')}
 
 /* ---------- the flow ---------- */
@@ -716,25 +764,44 @@ async function meet(){
 }
 async function learn(){
   stage('learn');
-  await hana("Congratulations! 🎉 Are you thinking about protecting your family's income, saving for your child, or both?",{ex:'excited'});
+  await hana("Congratulations! 🎉 Before we talk about plans, let's start with you. What would you like the next few years to look like?",{ex:'excited'});
+  const g=await multi(['Buy a house','Take a year off with the baby','Save for school','Retire by 60','Travel more'],[0,1,3],'goals');
+  P.goals=g;log('◎','#F1EBFF','Goals first','Hana asks what matters before any product: '+g.join(', '));
+  await hana(`Love that. ${g.includes('Take a year off with the baby')?'A year off with your baby sounds wonderful. ':''}To match plans to those goals, I'll ask a few quick questions. Skip anything you'd rather not share.`,{ex:'happy',wait:1000});
   await me("Honestly I don't even know what life insurance does",true);
   log('✦','#F4EEFF','Literacy read: beginner','Hana switches to everyday words and shorter answers');
   await hana(`No problem, most people don't. Life insurance pays your family money if something happens to you, so they can keep up with rent and daily costs. A <span class="term">term</span> plan covers a set number of years, like until your child grows up.`,{ex:'reassuring',cite:'Term Life 20 Policy Terms, p. 42',wait:1300});
   log('📄','#EEF9FF','Answer cited','From Term Life 20 Policy Terms, p. 42 · approved in the knowledge base');
-  await sleep(500);
+  await sleep(400);
+  await hana("First, roughly what's your household income a year?",{ex:'calm',wait:800});
+  P.income=['Under ¥5M','¥5M to ¥8M','¥8M to ¥12M','Over ¥12M'][await chips(['Under ¥5M','¥5M to ¥8M','¥8M to ¥12M','Over ¥12M','Skip'],2)]||'Not shared';
+  log('¥','#E6F7EE','Profile: income band',P.income+' · used to suggest a comfortable monthly range');
+  await hana("Who's in your family?",{ex:'calm',wait:700});
+  P.family=await multi(['Spouse','Baby on the way','Children','Parents I support'],[0,1],'family');
+  await hana("And do you already have any life or medical coverage?",{ex:'calm',wait:800});
+  P.cover=['Nothing yet','Coverage through work','A policy of my own'][await chips(['Nothing yet','Coverage through work','A policy of my own'],1)];
+  log('▤','#EEF9FF','Profile: existing coverage',P.cover+' · flagged so plans don\'t double up');
+  await hana("Last one, just for fun: what do you do when you're not working?",{ex:'happy',wait:800});
+  P.life=await multi(['Cycling','Hiking','Golf','Travel','Mostly at home'],[0,3],'life');
+  await hana(`${P.life.includes('Cycling')||P.life.includes('Hiking')?'Nice! Being active matters for injury and hospital cover, so I\'ll keep that in mind.':'Thanks! That helps me know which extras are worth it.'}`,{ex:'happy',wait:800});
+  log('☺','#FFF6DA','Profile: lifestyle',P.life.join(', ')+' · checks which riders are relevant');
   await me("Should I just put that money in tech stocks?",true);
   await hana("Stock picks are outside what I can help with, so I'll leave that one for the experts. What I can do is make sure your family is protected first.",{ex:'calm',wait:1000});
   log('↪','#FFF6DA','Off-topic question redirected','Investment advice is off limits for Hana, per Guardrails');
 }
 async function compare(){
   stage('compare');
-  await sleep(900);await hana("Roughly how much could you put toward this each month?",{ex:'calm',wait:700});
-  const i=await chips(['Under ¥5,000','About ¥8,000','¥12,000 or more'],1);
-  const b=await hana("Here are two that fit a growing family around ¥8,000 a month. Together they come to ¥8,000.",{ex:'happy',wait:1100});
+  const b0=await hana("Here's what I heard. Tap anything to change it.",{ex:'calm',wait:900});
+  const sm=document.createElement('div');sm.className='prof';
+  sm.innerHTML=[['Goals',P.goals.join(', ')],['Income',P.income],['Family',P.family.join(', ')],['Coverage',P.cover],['Lifestyle',P.life.join(', ')]].map(([k,v])=>`<div><span>${k}</span><b>${v||'Not shared'}</b></div>`).join('');
+  b0.append(sm);scrollDown();
+  log('👤','#F1EBFF','Customer profile built','Goals, income band, family, coverage and lifestyle, saved with consent');
+  await sleep(900);
+  const b=await hana(`Based on that, about ¥8,000 to ¥12,000 a month is a comfortable range. These three fit your goals:`,{ex:'happy',wait:1200});
   const p=document.createElement('div');p.className='plans';b.append(p);
-  for(const [n,pr,why,fit,best] of [['Term Life 20','¥5,400/mo','Pays your family if something happens to you, until your child turns 20.',['Lowest cost','Covers your income'],1],['Education Endowment','¥2,600/mo','Saves for school, and keeps paying out even if you can\'t keep paying.',['School funds','Guaranteed']]]){
-    const c=document.createElement('div');c.className='plan'+(best?' best':'');c.dataset.n=n;PLANS[n]=pr;c.innerHTML=`<button class="star" aria-label="Save to shortlist"><span>☆</span></button>${best?'<div class="tag">Best first step</div>':''}<div class="t"><b>${n}</b><span>${pr}</span></div><p>${why}</p><div class="fit">${fit.map(f=>`<em>✓ ${f}</em>`).join('')}</div>`;p.append(c);scrollDown();await sleep(500)}
-  log('▤','#E6F7EE','Plans from the product catalog','Matched on "Recommend when": new baby, budget under ¥10,000');
+  for(const [n,pr,why,fit,best] of [['Term Life 20','¥5,400/mo','Pays your family if something happens to you, until your child turns 20. Keeps the house plan on track.',['Protects income','Lowest cost'],1],['Education Endowment','¥2,600/mo','Saves for school, and keeps paying out even if you can\'t keep paying.',['Save for school','Guaranteed']],['Medical Care Plus','¥3,100/mo','Pays for each day in hospital, plus surgery. Covers cycling injuries too.',['Hospital stays','Active lifestyle']]]){
+    const c=planCard(n,pr,why,fit);if(best){c.classList.add('best');c.insertAdjacentHTML('afterbegin','<div class="tag">Best first step</div>')}p.append(c);scrollDown();await sleep(420)}
+  log('▤','#E6F7EE','Plans from the product catalog','Matched to goals (house, year off, school), family, and cycling. Work coverage noted');
   await shortlistDemo();
   await me("Does this overlap with what I get through work?",true);
 }
@@ -770,9 +837,9 @@ async function connect(){
   $('#sbg').classList.remove('on');$('#sheet').classList.remove('on');a.classList.add('locked');$('#bookBtn').textContent='✓ Booked';
   await sleep(500);
   const ok=await hana("You're all set! See you there, and congratulations again. 💙",{ex:'excited',wait:800});
-  const c=document.createElement('div');c.className='ok';c.innerHTML=`<div class="oh">✓ Booked with Advisor Sato</div><div class="ob"><b>${dn} · ${tn}</b><span>${hw==='Video call'?(CH==='line'?'Video call · link sent here in LINE':'Video call · link sent by text'):'Shibuya branch, 2-1 Dogenzaka · 3 min from the station'}</span><span>Advisor Sato has your chat, so you can pick up where you left off.</span></div><div class="oa"><button>Add to calendar</button><button>${CH==='line'?'Remind me here':CH==='app'?'See in My policies':'Save to LINE'}</button></div>`;
-  ok.append(c);scrollDown();
-  log('⟳','#E8F4FD','Lead YT-10234 created in Salesforce','Source, shortlist, budget and transcript attached · Advisor Sato notified');
+  const c=document.createElement('div');c.className='ok';c.innerHTML=`<div class="oh">✓ Booked with Advisor Sato</div><div class="ob"><b>${dn} · ${tn}</b><span>${hw==='Video call'?(CH==='line'?'Video call · link sent here in LINE':'Video call · link sent by text'):'Shibuya branch, 2-1 Dogenzaka · 3 min from the station'}</span></div><div class="sent">✓ Your details and shortlist were sent to Advisor Sato</div><div class="oa"><button class="rep" id="repBtn">⤓ Download report</button><button>Add to calendar</button></div>`;
+  ok.append(c);scrollDown();$('#repBtn').addEventListener('click',()=>openReport(dn,tn,hw));
+  log('⟳','#E8F4FD','Lead YT-10234 created in Salesforce','Source, goals, profile, shortlist and transcript attached · Advisor Sato notified');log('⤓','#EEF9FF','Report ready','A summary of the chat the customer can download and keep');
   await sleep(900);
   briefing(dn,tn,hw);
 }
@@ -781,6 +848,10 @@ function briefing(dn,tn,hw){
    <div class="kv"><span>Customer</span><div>Hamada Shigeru · first child on the way</div></div>
    <div class="kv"><span>Meeting</span><div>${dn} · ${tn} · ${hw}</div></div>
    <div class="kv"><span>Came from</span><div>QR sign #7, Shinjuku East exit · ${{line:'LINE',app:'Hoshi Mutual app',site:'chat on the family plans page',web:'web chat'}[CH]}</div></div>
+   <div class="kv"><span>Goals</span><div>${P.goals.join(', ')}</div></div>
+   <div class="kv"><span>Household</span><div>${P.family.join(', ')} · ${P.income}</div></div>
+   <div class="kv"><span>Has</span><div>${P.cover}</div></div>
+   <div class="kv"><span>Lifestyle</span><div>${P.life.join(', ')}</div></div>
    <div class="kv"><span>Knows</span><div>Beginner. Explain term life simply.</div></div>
    <div class="kv"><span>Readiness</span><div>Ready to meet. Booked in the first chat.</div></div>
    <div class="kv"><span>Shortlist</span><div>${SL.length?SL.join(', ')+' · about '+yen(slTotal())+'/mo':'Nothing saved yet'}</div></div>
@@ -826,20 +897,17 @@ async function shortlistDemo(){
   await sleep(900);
   /* 1. the customer stars a plan */
   const s1=$('.plan[data-n="Term Life 20"] .star');await waitTap(s1,1100);slAdd('Term Life 20','star');await sleep(900);
-  /* 2. a second product type comes up, and Hana offers to save it */
-  await me("What about hospital stays? Is there a plan for that?",true);
-  const b=await hana("There is. Medical Care Plus covers hospital stays and surgery.",{ex:'calm',cite:'Medical Care Plus Summary, p. 3',wait:1100});
-  const wrap=document.createElement('div');wrap.className='plans';wrap.append(planCard('Medical Care Plus','¥3,100/mo','Pays a set amount for each day in hospital, plus surgery costs.',['Hospital stays','Surgery']));b.append(wrap);scrollDown();
-  log('▤','#E6F7EE','Second product type','Medical plan from the catalog, kept separate from life cover');
-  await hana("Want me to save it to your shortlist, so you can compare everything in one place?",{ex:'happy',wait:800});
+  /* 2. Hana offers to save one that matches a goal */
+  await hana("Good pick. Want me to add Education Endowment too? It lines up with saving for school.",{ex:'happy',wait:900});
   const k=await chips(['Yes, save it','Not now'],0);
-  if(k===0){slAdd('Medical Care Plus','offer');await hana("Saved! Tap the star up top to see your shortlist anytime.",{ex:'happy',wait:600})}
+  if(k===0){slAdd('Education Endowment','offer');await hana("Saved! Tap the star up top to see your shortlist anytime.",{ex:'happy',wait:600})}
   /* 3. the customer asks Hana to save one */
-  await me("Can you save the education one too?",true);
-  await typing(700);slAdd('Education Endowment','ask');
-  await hana("Done. Education Endowment is on your shortlist too.",{ex:'happy',wait:300});
+  await me("Can you save the medical one too?",true);
+  await typing(700);slAdd('Medical Care Plus','ask');
+  await hana("Done. Medical Care Plus is on your shortlist too.",{ex:'happy',wait:300});
   await sleep(700);
-  /* 4. view the shortlist and take one off */
+  /* 4. review the shortlist and take one off */
+  await hana("Let's review your shortlist together before we go further.",{ex:'calm',wait:700});
   await waitTap($('#slBtn'),1100);openSL();
   const before=[...SL];
   await new Promise(res=>{let done=false;const fin=()=>{if(done)return;done=true;$('#slDone').removeEventListener('click',fin);res()};$('#slDone').addEventListener('click',fin);
