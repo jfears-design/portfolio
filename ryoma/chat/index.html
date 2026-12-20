@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="visitor">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chat with Hana · RyomaAI concept prototype · Jasmine Fears</title>
+<meta name="claude:search" content="Interactive phone prototype of scanning a QR code on a station poster and chatting with Hana, an illustrated AI insurance assistant. The chat shows opening guidance, plan cards you can star into a shortlist, and booking time with a live advisor, beside a behind-the-scenes event log. Blue and white mobile chat UI with an autoplay demo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --blue-50:#EEF9FF;--blue-100:#D9F0FF;--blue-200:#BCE5FF;--blue-300:#8ED6FF;--blue-400:#59BEFF;
+  --blue-500:#2499FF;--blue-600:#1B81F5;--blue-700:#146AE1;--blue-800:#1755B6;--blue-900:#19498F;--blue-950:#142D57;
+  --grey-50:#f5f7f8;--grey-100:#edf0f2;--grey-200:#dee4e7;--grey-300:#c9d2d8;--grey-400:#b2bec7;
+  --grey-500:#9dabb7;--grey-600:#808d9e;--grey-700:#747f8e;--grey-800:#5f6774;--grey-900:#50565f;--grey-950:#2f3337;
+  --green-500:#60D39C;--red-500:#FF5555;--purple-500:#8E59FF;--yellow-500:#F4CB58;
+  --ink:var(--blue-950);
+  --shadow-color:215 45% 22%;
+  --shadow-sm:0 1px 2px hsl(var(--shadow-color)/.07),0 2px 6px hsl(var(--shadow-color)/.05);
+  --shadow-md:0 4px 6px -1px hsl(var(--shadow-color)/.08),0 12px 20px -4px hsl(var(--shadow-color)/.09);
+  --shadow-lg:0 10px 15px -3px hsl(var(--shadow-color)/.08),0 28px 56px -14px hsl(var(--shadow-color)/.2);
+  --ease:cubic-bezier(.83,0,.17,1);--ease-out:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:Poppins,"Noto Sans JP",system-ui,sans-serif;color:var(--ink);background:#EEF2F6;font-size:14px;line-height:1.5;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+body.paused *{animation-play-state:paused!important}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes dots{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-2px)}}
+
+/* character svg parts */
+.char .mouth-open{display:none}
+.char.talk .mouth-open{display:inline}
+.char.talk .mouth-shut{display:none}
+.char .blinker{transform-origin:center;animation:charblink 4.5s infinite}
+@keyframes charblink{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.1)}}
+.char{animation:bob 4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+
+/* ============ stage layout (desktop) ============ */
+.stage{height:100%;display:grid;grid-template-columns:minmax(300px,1fr) auto minmax(300px,1fr);gap:48px;align-items:center;padding:28px 48px;max-width:1440px;margin:0 auto;
+  background:radial-gradient(ellipse at 50% 45%,#F7FAFC 0%,#EEF2F6 60%,#E3E9EF 100%)}
+.left,.right{height:100%;display:flex;flex-direction:column;min-width:0}
+.left{justify-content:center;gap:22px}
+.eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--blue-700)}
+.left h1{font-size:30px;line-height:1.2;font-weight:600;letter-spacing:-.02em;margin:6px 0 8px}
+.left p{color:var(--grey-800);font-size:14px;max-width:420px}
+.honest{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;background:var(--purple-500);color:#fff;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-top:12px}
+.stages{display:flex;gap:6px;flex-wrap:wrap}
+.stages span{height:30px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--grey-700);background:#fff;border:1px solid var(--grey-200);transition:all .5s var(--ease-out)}
+.stages span i{width:7px;height:7px;border-radius:50%;background:var(--grey-300);transition:background .4s}
+.stages span.on{color:#fff;background:var(--blue-700);border-color:var(--blue-700);box-shadow:0 6px 16px -6px rgba(20,106,225,.6)}
+.stages span.on i{background:#fff}
+.stages span.done{color:var(--blue-900);background:var(--blue-50);border-color:var(--blue-100)}
+.stages span.done i{background:var(--blue-700)}
+
+/* station scene */
+.scene{position:relative;border-radius:10px;overflow:hidden;flex:0 1 auto;min-height:0;aspect-ratio:4/4.3;max-height:calc(100% - 230px);
+  background:linear-gradient(#cfd6dd,#c3cbd3);box-shadow:var(--shadow-md)}
+.scene .tiles{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.35) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.35) 1px,transparent 1px);background-size:46px 23px}
+.scene .exit{position:absolute;left:0;right:0;top:0;height:40px;background:#1d2633;color:#fff;display:flex;align-items:center;gap:10px;padding:0 14px;font-size:13px;font-weight:600}
+.scene .exit em{font-style:normal;background:var(--yellow-500);color:#1d2633;border-radius:4px;padding:0 6px;font-size:12px}
+.scene .exit .jp{font-family:"Noto Sans JP";font-weight:700}
+.scene .floor{position:absolute;left:0;right:0;bottom:0;height:12%;background:linear-gradient(#9aa5b1,#8a95a1)}
+.scene{aspect-ratio:auto;flex:1 1 auto;min-height:0;max-height:none;background:#2a3038}
+.scene .photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%;display:block}
+.scene .qrhot{position:absolute;left:53.9%;top:49.3%;width:12.7%;height:15.6%;border-radius:6px;pointer-events:none}
+.scene .qrhot.ping{animation:ping 1.2s var(--ease-out) 2}
+.scene .lab{position:absolute;right:10px;bottom:10px;background:rgba(20,45,87,.85);color:#fff;font-size:10.5px;padding:3px 8px;border-radius:999px;z-index:3}
+.poster{position:absolute;left:50%;top:calc(40px + 7%);transform:translateX(-50%);width:58%;aspect-ratio:1/1.414;border-radius:4px;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 30%,#2a86f0 0%,#146AE1 55%,#1257BD 100%);color:#fff;padding:7% 7% 0;
+  box-shadow:0 0 0 6px #e9edf1,0 0 0 8px #aab4be,0 18px 30px -10px hsl(215 40% 20%/.45)}
+.poster .brand{font-size:9.5px;font-weight:600;letter-spacing:.06em;display:flex;align-items:center;gap:5px;opacity:.95}
+.poster .brand i{width:12px;height:12px;border-radius:50%;background:#fff;display:block;box-shadow:inset -3px -2px 0 var(--yellow-500)}
+.poster h2{font-size:clamp(14px,1.5vw,21px);line-height:1.15;font-weight:600;margin-top:8%;letter-spacing:-.01em}
+.poster .jp{font-family:"Noto Sans JP";font-size:clamp(9px,.8vw,11px);opacity:.85;margin-top:4px}
+.poster .hana{position:absolute;left:4%;bottom:0;width:58%;aspect-ratio:1}
+.poster .qr{position:absolute;right:7%;bottom:7%;width:34%;background:#fff;border-radius:6px;padding:6%;text-align:center;color:var(--blue-950)}
+.poster .qr svg{display:block;width:100%}
+.poster .qr b{display:block;font-size:clamp(7px,.6vw,9px);font-weight:700;margin-top:4px;letter-spacing:.02em}
+.poster .qr.ping{animation:ping 1.2s var(--ease-out) 2}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(244,203,88,.9)}100%{box-shadow:0 0 0 14px rgba(244,203,88,0)}}
+
+/* ============ phone ============ */
+.phone-wrap{position:relative;width:390px;height:812px;transform-origin:center;flex:none}
+.phone{position:absolute;inset:0;border-radius:54px;background:#0f1622;padding:12px;box-shadow:0 2px 4px hsl(215 40% 15%/.15),0 30px 60px -20px hsl(215 40% 15%/.45),inset 0 0 0 2px #2a3443}
+.screen{position:relative;width:100%;height:100%;border-radius:43px;overflow:hidden;background:#fff}
+.notch{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:116px;height:32px;border-radius:20px;background:#0f1622;z-index:40}
+.sbar{position:absolute;top:0;left:0;right:0;height:50px;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0 34px;font-size:14px;font-weight:600;z-index:35;color:var(--ink);transition:color .4s;pointer-events:none}
+.sbar.light{color:#fff}
+.sbar .ic{display:flex;gap:5px;align-items:center}
+.sbar .ic i{display:block;background:currentColor;border-radius:2px}
+.scr{position:absolute;inset:0;transition:transform .7s var(--ease),opacity .5s;display:flex;flex-direction:column}
+.scr.off{opacity:0;pointer-events:none}
+.home{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:5px;background:rgba(15,22,34,.85);z-index:45;transition:background .4s}
+.home.light{background:rgba(255,255,255,.85)}
+
+/* camera */
+#cam{background:#0b0f15;color:#fff}
+#cam .feed{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#5c6775,#46505c)}
+#cam .feed .p2{position:absolute;left:50%;top:50%;width:230%;transform-origin:60% 48.9%;transform:translate(-50.8%,-35.7%) rotate(-2deg);filter:blur(.4px) saturate(1.05);transition:transform 1.6s var(--ease)}
+#cam .feed .p2 img{display:block;width:100%}
+#cam .feed .p2 .poster{position:relative;left:auto;top:auto;transform:none;width:100%;box-shadow:none}
+#cam.zoom .feed .p2{transform:translate(-60%,-48.9%) rotate(-1deg) scale(1.9)}
+#cam .frame{position:absolute;left:50%;top:50%;width:200px;height:200px;transform:translate(-50%,-50%);transition:all .8s var(--ease)}
+#cam .frame i{position:absolute;width:34px;height:34px;border:4px solid #fff;border-radius:6px}
+#cam .frame i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}
+#cam .frame i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+#cam .frame i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}
+#cam .frame i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+#cam.found .frame{border-radius:10px}
+#cam.found .frame i{border-color:var(--yellow-500)}
+#cam .mode{position:absolute;bottom:120px;left:0;right:0;display:flex;justify-content:center;gap:22px;font-size:12px;font-weight:600;letter-spacing:.06em;color:rgba(255,255,255,.7)}
+#cam .mode b{color:var(--yellow-500);font-weight:600}
+#cam .shutter{position:absolute;bottom:36px;left:50%;transform:translateX(-50%);width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.15)}
+#cam .shutter::after{content:"";position:absolute;inset:4px;border-radius:50%;background:#fff}
+.banner{position:absolute;top:58px;left:12px;right:12px;border-radius:18px;background:rgba(245,247,248,.94);backdrop-filter:blur(12px);color:var(--ink);padding:12px 14px;display:flex;gap:12px;align-items:center;transform:translateY(-220%);transition:transform .6s var(--ease-out);z-index:30;box-shadow:var(--shadow-md);cursor:pointer}
+.banner.on{transform:none}
+.banner .bi{width:38px;height:38px;border-radius:10px;background:var(--blue-700);display:grid;place-items:center;flex:none;overflow:hidden}
+.banner b{display:block;font-size:13.5px;font-weight:600}
+.banner span{font-size:12px;color:var(--grey-800)}
+
+/* loading */
+#load{background:#fff;align-items:center;justify-content:center;gap:16px}
+#load .lf{width:96px;height:96px;border-radius:50%;background:var(--blue-50);overflow:hidden;animation:pop .5s var(--ease-out) both}
+#load b{font-size:15px;font-weight:600}
+#load .bar{width:120px;height:4px;border-radius:4px;background:var(--grey-100);overflow:hidden}
+#load .bar i{display:block;height:100%;width:0;background:var(--blue-700);border-radius:4px;transition:width 1.1s var(--ease)}
+#load .url{position:absolute;top:54px;left:16px;right:16px;height:36px;border-radius:12px;background:var(--grey-100);display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:var(--grey-900)}
+
+/* chat app */
+#chat{background:#fff}
+.ah{padding:52px 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--grey-100);background:rgba(255,255,255,.96);backdrop-filter:blur(8px);z-index:5}
+.ah .av{width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--blue-50);flex:none;position:relative}
+.ah .who{flex:1;min-width:0}
+.ah .who b{display:block;font-size:14.5px;font-weight:600;line-height:1.2}
+.ah .who span{font-size:11.5px;color:var(--grey-700);display:flex;align-items:center;gap:5px}
+.ah .who span::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--green-500)}
+.lang{display:flex;background:var(--grey-100);border-radius:999px;padding:3px;font-size:11.5px;font-weight:600}
+.lang span{padding:3px 9px;border-radius:999px;color:var(--grey-800)}
+.lang span.on{background:#fff;color:var(--blue-800);box-shadow:var(--shadow-sm)}
+.lang .jp{font-family:"Noto Sans JP"}
+.ab{flex:1;overflow-y:auto;padding:14px 14px 18px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth;scrollbar-width:none}
+.ab::-webkit-scrollbar{display:none}
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px 8px 4px;animation:pop .6s var(--ease-out) both}
+.hero .big{width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#fff,var(--blue-50) 70%);overflow:hidden;box-shadow:0 0 0 6px var(--blue-50)}
+.hero b{font-size:17px;font-weight:600;margin-top:10px}
+.hero .cap{font-size:13px;color:var(--grey-800);min-height:40px;margin-top:2px;max-width:290px}
+.disc{align-self:center;display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--grey-800);background:var(--grey-50);border:1px solid var(--grey-100);border-radius:999px;padding:4px 10px;animation:fade .5s both}
+.disc i{font-style:normal;color:var(--blue-700)}
+.row{display:flex;gap:8px;align-items:flex-end;max-width:92%;animation:pop .45s var(--ease-out) both}
+.row .fx{width:28px;height:28px;border-radius:50%;overflow:hidden;background:var(--blue-50);flex:none}
+.bub{padding:10px 13px;border-radius:16px;font-size:13.5px;line-height:1.55}
+.bot .bub{background:var(--grey-50);border:1px solid var(--grey-100);border-bottom-left-radius:5px}
+.me{align-self:flex-end;max-width:82%;background:var(--blue-700);color:#fff;padding:10px 13px;border-radius:16px;border-bottom-right-radius:5px;font-size:13.5px;line-height:1.55;animation:pop .4s var(--ease-out) both}
+.typing{display:inline-flex;gap:4px;padding:13px 14px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--grey-500);animation:dots 1.1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+.cite{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:3px 9px;border-radius:999px;background:#fff;border:1px solid var(--blue-200);color:var(--blue-800);font-size:11px;font-weight:600}
+.term{border-bottom:1.5px dotted var(--blue-500);color:var(--blue-900);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:7px;padding-left:36px;animation:pop .45s var(--ease-out) both}
+.chips button{height:34px;padding:0 13px;border-radius:999px;border:1.5px solid var(--blue-200);background:#fff;color:var(--blue-800);font-size:12.5px;font-weight:600;transition:background .2s,transform .15s}
+.chips button:hover{background:var(--blue-50)}
+.chips button.pick{background:var(--blue-700);border-color:var(--blue-700);color:#fff;transform:scale(.97)}
+.chips.used{display:none}
+.plans{display:grid;gap:8px;margin-top:8px}
+.plan{border:1px solid var(--grey-200);border-radius:12px;background:#fff;padding:10px 12px;animation:pop .45s var(--ease-out) both}
+.plan .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.plan .t b{font-size:13.5px;font-weight:600}
+.plan .t span{font-size:12.5px;font-weight:600;color:var(--blue-700);white-space:nowrap}
+.plan p{font-size:12px;color:var(--grey-800);margin-top:2px}
+.plan .fit{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.plan .fit em{font-style:normal;font-size:10.5px;font-weight:600;background:#E6F7EE;color:#1F7A4D;border-radius:999px;padding:1px 7px}
+.plan.best{border-color:var(--blue-500);box-shadow:0 0 0 3px var(--blue-50)}
+.plan .tag{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--blue-700);margin-bottom:2px}
+.adv{border:1px solid var(--grey-200);border-radius:14px;background:#fff;margin-top:8px;overflow:hidden;animation:pop .45s var(--ease-out) both}
+.adv .ap{display:flex;gap:10px;align-items:center;padding:11px 12px;border-bottom:1px solid var(--grey-100)}
+.adv .ph{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#59BEFF,#146AE1);color:#fff;display:grid;place-items:center;font-weight:600;font-size:14px;flex:none}
+.adv .ap b{display:block;font-size:13.5px;font-weight:600}
+.adv .ap span{font-size:11.5px;color:var(--grey-700)}
+.adv .slots{padding:10px 12px}
+.adv.locked .slots{pointer-events:none}
+.adv.locked .days button:not(.on),.adv.locked .times button:not(.on),.adv.locked .how button:not(.on){opacity:.4}
+.adv.locked .cta{background:#E6F7EE;color:#1F7A4D;box-shadow:none}
+.adv .k{font-size:11px;font-weight:600;color:var(--grey-700);margin-bottom:6px}
+.days,.times,.how{display:flex;gap:6px;margin-bottom:10px}
+.days button{flex:1;border:1.5px solid var(--grey-200);border-radius:10px;padding:5px 0;font-size:11px;color:var(--grey-800);line-height:1.25;transition:all .2s}
+.days button b{display:block;font-size:15px;color:var(--ink);font-weight:600}
+.times button,.how button{flex:1;height:32px;border:1.5px solid var(--grey-200);border-radius:999px;font-size:12px;font-weight:600;transition:all .2s}
+.days button.on,.times button.on,.how button.on{border-color:var(--blue-700);background:var(--blue-50);color:var(--blue-900)}
+.days button.on b{color:var(--blue-900)}
+.cta{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:42px;border-radius:999px;background:var(--blue-700);color:#fff;font-weight:600;font-size:14px;box-shadow:0 6px 14px -6px rgba(20,106,225,.7);transition:transform .15s,opacity .3s}
+.cta:disabled{opacity:.4;box-shadow:none}
+.cta.press{transform:scale(.97)}
+.ok{border-radius:14px;overflow:hidden;border:1px solid #BFE9D2;background:#fff;margin-top:8px;animation:pop .45s var(--ease-out) both}
+.ok .oh{background:#E6F7EE;color:#1F7A4D;padding:9px 12px;font-weight:600;font-size:13px;display:flex;gap:6px;align-items:center}
+.ok .ob{padding:10px 12px;font-size:12.5px;display:grid;gap:3px}
+.ok .ob b{font-weight:600;font-size:13.5px}
+.ok .ob span{color:var(--grey-800)}
+.ok .oa{display:flex;gap:6px;padding:0 12px 12px}
+.ok .oa button{flex:1;height:32px;border-radius:999px;border:1.5px solid var(--grey-200);font-size:11.5px;font-weight:600}
+.af{padding:8px 12px 28px;border-top:1px solid var(--grey-100);display:flex;gap:8px;align-items:center;background:#fff}
+.af .f{flex:1;height:40px;border-radius:999px;background:var(--grey-50);border:1px solid var(--grey-200);padding:0 14px;display:flex;align-items:center;color:var(--grey-500);font-size:13px;overflow:hidden;white-space:nowrap}
+.af .f.typing-in{color:var(--ink)}
+.af .send{width:40px;height:40px;border-radius:50%;background:var(--blue-700);color:#fff;display:grid;place-items:center;flex:none}
+.pw{text-align:center;font-size:10px;color:var(--grey-500);padding:0 0 2px;position:absolute;bottom:16px;left:0;right:0;pointer-events:none}
+
+/* bottom sheet */
+.sheet-bg{position:absolute;inset:0;background:rgba(20,45,87,.35);opacity:0;pointer-events:none;transition:opacity .4s;z-index:20}
+.sheet-bg.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:24px 24px 0 0;padding:10px 18px 34px;transform:translateY(105%);transition:transform .6s var(--ease-out);z-index:21}
+.sheet.on{transform:none}
+.sheet .grab{width:40px;height:5px;border-radius:5px;background:var(--grey-300);margin:0 auto 12px}
+.sheet h3{font-size:16px;font-weight:600}
+.sheet .sum{font-size:12.5px;color:var(--grey-800);margin:2px 0 12px}
+.fld{display:block;margin-bottom:10px}
+.fld span{display:block;font-size:11.5px;font-weight:600;color:var(--grey-800);margin-bottom:4px}
+.fld div{height:42px;border-radius:12px;border:1.5px solid var(--grey-200);padding:0 12px;display:flex;align-items:center;font-size:14px;transition:border-color .2s}
+.fld div.focus{border-color:var(--blue-600)}
+.fld div .cur{width:1.5px;height:18px;background:var(--blue-700);margin-left:1px;animation:dots 1s infinite}
+.share{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--blue-50);font-size:12px;margin:4px 0 14px;color:var(--blue-950)}
+.share b{font-weight:600;display:block;font-size:12.5px}
+.tg{width:36px;height:22px;border-radius:999px;background:var(--grey-300);position:relative;flex:none;transition:background .25s;margin-top:1px}
+.tg::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .25s var(--ease-out)}
+.tg.on{background:var(--blue-700)}
+.tg.on::after{transform:translateX(14px)}
+
+
+/* client setup switch */
+.setup{display:flex;flex-direction:column;gap:6px}
+.setup>span{font-size:11.5px;font-weight:600;color:var(--grey-700)}
+.seg{display:flex;gap:4px;padding:4px;background:#fff;border:1px solid var(--grey-200);border-radius:999px;width:max-content;max-width:100%;flex-wrap:wrap}
+.seg button{height:28px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600;color:var(--grey-800);transition:background .25s}
+.seg button.on{background:var(--blue-950);color:#fff}
+/* landing page */
+#land{background:linear-gradient(#F8FAFC,#EFF6FF);align-items:center;padding:100px 22px 40px;text-align:center}
+#land .url{position:absolute;top:54px;left:16px;right:16px;height:36px;border-radius:12px;background:rgba(20,45,87,.06);display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:var(--grey-900)}
+#land .brand{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--blue-800);display:flex;align-items:center;gap:6px;margin-top:6px}
+#land .brand i{width:14px;height:14px;border-radius:50%;background:var(--blue-700);display:block;box-shadow:inset -4px -3px 0 var(--yellow-500)}
+#land .lf2{width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#fff,var(--blue-50) 70%);overflow:hidden;box-shadow:0 0 0 8px rgba(255,255,255,.8),var(--shadow-md);margin:26px 0 16px}
+#land h2{font-size:24px;font-weight:600;letter-spacing:-.01em}
+#land p{font-size:13.5px;color:var(--grey-800);margin:6px 0 24px;max-width:290px}
+.pick{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:14px 16px;border-radius:16px;margin-bottom:10px;transition:transform .15s}
+.pick b{display:block;font-size:15px;font-weight:600}
+.pick span{font-size:12px;opacity:.85}
+.pick .pi{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;font-size:18px;background:rgba(255,255,255,.18)}
+.pick.web{background:var(--blue-700);color:#fff;box-shadow:0 8px 18px -8px rgba(20,106,225,.7)}
+.pick.ln{background:#06C755;color:#fff;box-shadow:0 8px 18px -8px rgba(6,199,85,.6)}
+.pick .ar{margin-left:auto;font-size:18px}
+#land small{font-size:11px;color:var(--grey-700);margin-top:auto}
+/* LINE friend add */
+#lineadd{background:#fff;align-items:center;padding:110px 24px 40px;text-align:center}
+#lineadd .top{position:absolute;top:50px;left:0;right:0;height:46px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;border-bottom:1px solid var(--grey-100)}
+#lineadd .ic2{width:110px;height:110px;border-radius:50%;overflow:hidden;background:var(--blue-50);box-shadow:0 0 0 4px #fff,0 0 0 5px var(--grey-200);margin-bottom:14px}
+#lineadd h2{font-size:19px;font-weight:600}
+#lineadd .oa{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#06A148;font-weight:600;margin-top:4px}
+#lineadd p{font-size:13px;color:var(--grey-800);margin:14px 0 26px;max-width:280px}
+#lineadd .add{width:100%;height:48px;border-radius:12px;background:#06C755;color:#fff;font-weight:600;font-size:15px}
+#lineadd .stats{display:flex;gap:28px;font-size:12px;color:var(--grey-700);margin-top:8px}
+#lineadd .stats b{display:block;color:var(--ink);font-size:14px}
+/* LINE theme for the chat */
+#chat.line .ah{background:#2D3B52;color:#fff;border:0}
+#chat.line .ah .who span{color:#C9D6EA}
+#chat.line .lang{display:none}
+#chat.line .ah .back{display:block}
+.ah .back{display:none;font-size:22px;line-height:1;margin-right:2px;color:#fff}
+#chat.line .ab{background:#8CABD9}
+#chat.line .bot .bub{background:#fff;border-color:#fff;border-radius:18px;border-top-left-radius:5px}
+#chat.line .row{align-items:flex-start}
+#chat.line .me{background:#8DE055;color:#10300a;border-radius:18px;border-top-right-radius:5px}
+#chat.line .disc{background:rgba(20,45,87,.25);color:#fff;border:0}
+#chat.line .disc i{color:#fff}
+#chat.line .chips button{border:0;background:#fff;color:#2D3B52;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+#chat.line .chips button.pick{background:#2D3B52;color:#fff}
+#chat.line .cite{border-color:#BFE9D2;color:#1F7A4D}
+#chat.line .af{background:#fff}
+#chat.line .af .send{background:none;color:var(--grey-600)}
+#chat.line .af .plus{display:grid}
+.af .plus{display:none;width:30px;height:30px;place-items:center;color:var(--grey-600);font-size:24px;flex:none}
+#chat:not(.line) .ab{background:linear-gradient(#fff 0,#F8FAFC 30%,#EFF6FF 100%)}
+/* client app */
+#appsplash{background:radial-gradient(ellipse at 50% 40%,#2a86f0,#146AE1 55%,#142D57);color:#fff;align-items:center;justify-content:center;gap:12px}
+#appsplash i{width:64px;height:64px;border-radius:50%;background:#fff;display:block;box-shadow:inset -16px -12px 0 var(--yellow-500);animation:pop .6s var(--ease-out) both}
+#appsplash b{font-size:20px;font-weight:600;letter-spacing:.02em;animation:pop .6s .15s var(--ease-out) both}
+#chat.app .ah{background:var(--blue-950);color:#fff;border:0}
+#chat.app .ah .who span{color:#9FB6D9}
+#chat.app .ah .back{display:block}
+#chat.app .lang{background:rgba(255,255,255,.12)}
+#chat.app .lang span{color:#C9D6EA}
+#chat.app .lang span.on{background:#fff;color:var(--blue-900)}
+/* client mobile site */
+#site{background:#fff;overflow:hidden}
+#site .url{position:absolute;top:54px;left:16px;right:16px;height:36px;border-radius:12px;background:var(--grey-100);display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:var(--grey-900);z-index:2}
+#site .nav{margin-top:98px;height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid var(--grey-100);font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--blue-900)}
+#site .nav i{width:14px;height:14px;border-radius:50%;background:var(--blue-700);display:inline-block;vertical-align:-2px;margin-right:6px;box-shadow:inset -4px -3px 0 var(--yellow-500)}
+#site .hero2{margin:16px;border-radius:14px;background:linear-gradient(135deg,#EEF9FF,#D9F0FF);padding:20px 18px;min-height:190px;position:relative;overflow:hidden}
+#site .hero2 h3{font-size:21px;line-height:1.2;font-weight:600;max-width:200px}
+#site .hero2 p{font-size:12.5px;color:var(--grey-800);margin-top:6px;max-width:190px}
+#site .hero2 .ill{position:absolute;right:-10px;bottom:-6px;width:130px;height:130px;border-radius:50%;background:#fff;opacity:.7}
+#site .sk{margin:0 16px 12px;height:14px;border-radius:7px;background:var(--grey-100)}
+#site .sk.s{width:60%}
+#site .cards2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px}
+#site .cards2 div{height:110px;border-radius:12px;background:var(--grey-50);border:1px solid var(--grey-100)}
+.launch{position:absolute;right:16px;bottom:40px;display:flex;align-items:center;gap:10px;z-index:3;animation:rise .6s var(--ease-out) both}
+.launch .tip{background:#fff;border-radius:14px 14px 4px 14px;box-shadow:var(--shadow-md);padding:9px 12px;font-size:12.5px;max-width:170px;line-height:1.4}
+.launch .lb{width:58px;height:58px;border-radius:50%;overflow:hidden;background:var(--blue-50);box-shadow:0 0 0 3px #fff,0 8px 18px -6px rgba(20,45,87,.45);flex:none}
+#chat.site .ah .x{display:block}
+.ah .x{display:none;font-size:18px;color:var(--grey-700);margin-left:4px}
+#chat.site .lang{display:none}
+#chat.site{z-index:10;top:96px;border-radius:20px 20px 0 0;box-shadow:0 -10px 30px rgba(20,45,87,.18)}
+#chat.site .ah{padding-top:12px;border-radius:20px 20px 0 0}
+/* tap indicator */
+.tap{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(20,45,87,.18);border:2px solid rgba(255,255,255,.9);box-shadow:0 2px 8px rgba(0,0,0,.2);pointer-events:none;z-index:60;animation:tap .55s var(--ease-out) both}
+@keyframes tap{0%{transform:scale(.4);opacity:0}30%{transform:scale(1);opacity:1}100%{transform:scale(1.35);opacity:0}}
+
+/* ============ behind the scenes ============ */
+.right{justify-content:center;gap:12px}
+.right h4{font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--grey-700);display:flex;align-items:center;gap:8px}
+.right h4::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--purple-500)}
+.log{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden}
+.ev{display:flex;gap:10px;align-items:flex-start;background:#fff;border-radius:12px;padding:10px 12px;box-shadow:var(--shadow-sm);border:1px solid rgba(20,45,87,.06);font-size:12.5px;animation:rise .55s var(--ease-out) both}
+.ev .ei{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:none;font-size:13px}
+.ev b{display:block;font-weight:600;font-size:12.5px}
+.ev span{color:var(--grey-800);font-size:11.5px}
+.ev.old{opacity:.55;transition:opacity .6s}
+.brief{background:#fff;border-radius:14px;box-shadow:var(--shadow-lg);border:1px solid rgba(20,45,87,.06);overflow:hidden;animation:rise .7s var(--ease-out) both}
+.brief .bh{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--blue-950);color:#fff}
+.brief .bh .ph{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#59BEFF,#146AE1);display:grid;place-items:center;font-weight:600;font-size:12px;flex:none}
+.brief .bh b{display:block;font-size:13px;font-weight:600}
+.brief .bh span{font-size:11px;color:#9FB6D9}
+.brief .bb{padding:10px 14px 12px;font-size:12px}
+.brief .kv{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;padding:5px 0;border-bottom:1px solid var(--grey-100)}
+.brief .kv:last-of-type{border:0}
+.brief .kv span{color:var(--grey-700)}
+.brief .sf{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11px;font-weight:600;color:#0B6FB8;background:#E8F4FD;border-radius:999px;padding:4px 10px;width:max-content}
+.brief .q{margin-top:6px;background:#FFF8E3;border:1px solid #F8E3A6;border-radius:8px;padding:6px 9px;font-size:11.5px}
+
+/* demo controls */
+.demo{position:fixed;right:18px;bottom:18px;z-index:80;display:flex;gap:6px;align-items:center;background:rgba(20,45,87,.92);color:#fff;padding:6px;border-radius:999px;box-shadow:var(--shadow-lg);font-size:12px}
+.demo button{height:32px;padding:0 12px;border-radius:999px;color:#fff;font-weight:600}
+.demo button:hover{background:rgba(255,255,255,.12)}
+.demo .lab{padding:0 8px;color:#9FB6D9}
+.demo.hide{display:none}
+
+/* ============ visitor mode (jfears.com/ryoma/chat) ============ */
+html[data-mode=visitor] .left,html[data-mode=visitor] .right,html[data-mode=visitor] .demo{display:none!important}
+html[data-mode=visitor] .stage{grid-template-columns:auto;justify-content:center}
+html[data-mode=visitor] body{position:fixed;inset:0}
+.chips.sug{justify-content:flex-end}
+.chips.sug button{height:auto;min-height:38px;padding:8px 10px 8px 14px;display:inline-flex;align-items:center;gap:8px;text-align:left;line-height:1.35;max-width:88%;background:var(--blue-50);border-color:var(--blue-300,#9CD4FF)}
+.chips.sug button i{flex:none;width:24px;height:24px;border-radius:50%;background:var(--blue-700);color:#fff;display:grid;place-items:center;font-style:normal}
+.chips.sug .hint{width:100%;text-align:right;font-size:11px;color:var(--grey-700);margin-bottom:-2px}
+@keyframes nudge{0%{box-shadow:0 0 0 0 rgba(20,106,225,.55)}100%{box-shadow:0 0 0 12px rgba(20,106,225,0)}}
+.nudge,html[data-mode=visitor] #slSheet.on #slDone,.chips.sug button:not(.pick){animation:nudge 1.6s var(--ease-out) infinite}
+.coach{position:absolute;left:50%;bottom:92px;transform:translate(-50%,10px);background:var(--blue-700);color:#fff;font-size:12.5px;font-weight:600;padding:8px 14px;border-radius:999px;opacity:0;transition:opacity .3s,transform .4s var(--ease-out);z-index:16;pointer-events:none;white-space:nowrap;box-shadow:0 8px 20px -8px rgba(20,106,225,.8)}
+.coach.on{opacity:1;transform:translate(-50%,0)}
+.vov{position:absolute;inset:0;z-index:40;background:linear-gradient(180deg,#F8FAFC,#EFF6FF);display:flex;flex-direction:column;overflow-y:auto;padding:64px 26px 34px;animation:fade .4s both}
+.vov.out{opacity:0;transition:opacity .4s;pointer-events:none}
+.vov .vf{width:112px;height:112px;margin:0 auto 6px}
+.vov .vf .char{width:100%;height:100%}
+.vov .honest{align-self:center;margin:0 0 14px}
+.vov h2{font-size:26px;line-height:1.2;font-weight:600;text-align:center;color:var(--blue-950);margin-bottom:12px}
+.vov p{font-size:14px;color:var(--grey-800);margin-bottom:12px}
+.vov p.sm{font-size:12.5px;color:var(--grey-700)}
+.vov .cta{margin-top:auto;height:48px;font-size:15px}
+.vov .lnk{display:block;text-align:center;margin-top:14px;font-size:13px;font-weight:600;color:var(--blue-800);text-decoration:none;padding:8px}
+.vov .lnk:hover{text-decoration:underline}
+.vov .brief{margin:4px 0 18px;text-align:left}
+.vov.end{padding-top:56px}
+.vov.end h2{font-size:22px}
+@media (max-width:760px){.vov{padding-top:40px}}
+
+/* ============ responsive ============ */
+@media (max-width:1180px){.stage{grid-template-columns:minmax(260px,1fr) auto;gap:32px}.right{display:none}}
+@media (max-width:760px){
+  body{background:#fff}
+  .stage{display:block;padding:0;background:none}
+  .left,.right{display:none}
+  .phone-wrap{width:100%!important;height:100%!important;transform:none!important}
+  .phone{border-radius:0;padding:0;box-shadow:none;background:#fff}
+  .screen{border-radius:0}
+  .notch,.sbar,.home{display:none}
+  .ah{padding-top:14px}
+  .banner{top:12px}
+  #load .url{top:12px}
+  .demo{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+
+/* floating portrait: Hana docks top left on Ryoma-run chat screens (not in LINE, which draws its own UI) */
+#chat .ab{position:relative}
+#chat:not(.line) .row .fx{display:none}
+#chat:not(.line) .row{max-width:86%}
+#chat:not(.line) .chips{padding-left:0}
+#chat:not(.line) .ah{padding-left:108px}
+#chat:not(.line) .ah .av{display:none}
+#chat.app .ah{padding-left:126px}
+#chat.app .ah .back{position:absolute;left:10px;top:60px;z-index:7}
+#chat:not(.line) .ah .who span{color:#6E3FE0;font-weight:600;font-size:12px;white-space:nowrap}
+#chat.app .ah .who span{color:#C9B5FF}
+#chat:not(.line) .hero .big{visibility:hidden}
+.hmorph{position:absolute;left:0;top:0;width:132px;height:132px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 40%,#fff,var(--blue-50) 70%);z-index:6;transform-origin:0 0;pointer-events:none;display:none;box-shadow:0 0 0 6px var(--blue-50);transition:box-shadow .3s}
+.hmorph.on{display:block}
+#chat.line .hmorph{display:none}
+.hmorph.docked{box-shadow:0 0 0 4px #fff,0 4px 6px -1px hsl(var(--shadow-color)/.1),0 18px 30px -8px hsl(var(--shadow-color)/.32)}
+.hmorph.docked.busy{box-shadow:0 0 0 4px #fff,0 0 0 7px var(--blue-300),0 18px 30px -8px hsl(var(--shadow-color)/.32)}
+
+/* opening guidance */
+.help{display:grid;gap:6px;margin-top:8px}
+.help div{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--grey-100);border-radius:12px;padding:7px 10px;font-size:12.5px;font-weight:500}
+.help i{font-style:normal;width:26px;height:26px;border-radius:8px;background:var(--blue-50);display:grid;place-items:center;font-size:13px;flex:none}
+/* shortlist */
+.slbtn{position:relative;width:36px;height:36px;border-radius:50%;background:var(--grey-100);color:var(--blue-800);display:grid;place-items:center;font-size:17px;flex:none;margin-right:6px;transition:transform .2s var(--ease-out)}
+.slbtn i{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--blue-700);color:#fff;font-style:normal;font-size:10.5px;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 2px #fff;transform:scale(0);transition:transform .35s var(--ease-out)}
+.slbtn.has i{transform:scale(1)}
+.slbtn.bump{transform:scale(1.15)}
+#chat.line .slbtn,#chat.app .slbtn{background:rgba(255,255,255,.14);color:#fff}
+#chat.line .slbtn i,#chat.app .slbtn i{box-shadow:0 0 0 2px #2D3B52}
+.plan{position:relative}
+.plan .t{padding-right:30px}
+.star{position:absolute;top:6px;right:6px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:18px;color:var(--grey-500);transition:color .2s,transform .25s var(--ease-out)}
+.star.on{color:var(--yellow-500);transform:scale(1.1)}
+.star.on::before{content:"★"}.star.on span{display:none}
+.toast{position:absolute;left:50%;bottom:92px;transform:translate(-50%,10px);background:var(--blue-950);color:#fff;font-size:12.5px;font-weight:600;padding:8px 14px;border-radius:999px;opacity:0;transition:opacity .3s,transform .4s var(--ease-out);z-index:15;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+#slSheet h3{display:flex;align-items:baseline;justify-content:space-between}
+#slSheet h3 span{font-size:12.5px;font-weight:500;color:var(--grey-700)}
+.sli{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--grey-100);animation:fade .3s both}
+.sli .s{color:var(--yellow-500);font-size:16px}
+.sli div{flex:1;min-width:0}
+.sli b{display:block;font-size:13.5px;font-weight:600}
+.sli span{font-size:12px;color:var(--grey-700)}
+.sli .rm{height:32px;padding:0 12px;border-radius:999px;border:1.5px solid var(--grey-200);font-size:12px;font-weight:600;color:var(--grey-800)}
+.sli.gone{opacity:0;transform:translateX(30px);transition:all .35s var(--ease-out)}
+.slsum{display:flex;justify-content:space-between;font-size:13px;font-weight:600;padding:12px 0 14px}
+.slempty{font-size:13px;color:var(--grey-700);padding:14px 0}
+</style>
+</head>
+<body>
+<div class="stage">
+  <section class="left">
+    <div>
+      <div class="eyebrow">QR signage · Shinjuku Station</div>
+      <h1>Scan a sign, talk to Hana</h1>
+      <p>A commuter scans a poster on the way out of the station. Hana opens wherever the client set her up, learns what they need, and books an advisor before their train of thought leaves.</p>
+      <span class="honest">Roadmap concept · never built</span>
+    </div>
+    <div class="stages" id="stages"><span data-s="meet"><i></i>Meet</span><span data-s="learn"><i></i>Learn</span><span data-s="compare"><i></i>Compare</span><span data-s="connect"><i></i>Connect</span></div>
+    <div class="setup"><span>Where the QR code goes depends on how the client set up Ryoma</span><div class="seg" id="seg"><button data-v="landing">Landing page</button><button data-v="line">Straight to LINE</button><button data-v="web">Web chat page</button><button data-v="site">Client's mobile site</button><button data-v="app">Client's app</button></div></div>
+    <div class="scene" id="scene">
+      <img class="photo" src="subway-poster.jpg" loading="lazy" alt="Hoshi Mutual poster with Hana and a QR code on a station platform">
+      <div class="qrhot" id="pqr"></div>
+      <span class="lab">In context (concept)</span>
+    </div>
+  </section>
+
+  <div class="phone-wrap" id="pw">
+    <div class="phone"><div class="screen" id="screen">
+      <div class="notch"></div>
+      <div class="sbar light" id="sbar"><span>8:14</span><span class="ic"><i style="width:17px;height:10px"></i><i style="width:15px;height:10px;border-radius:5px 5px 2px 2px"></i><i style="width:24px;height:11px;border-radius:3px"></i></span></div>
+
+      <!-- camera -->
+      <div class="scr" id="cam">
+        <div class="feed"><div class="p2" id="p2"></div></div>
+        <div class="frame"><i></i><i></i><i></i><i></i></div>
+        <div class="banner" id="banner"><div class="bi" id="bi"></div><div style="flex:1;min-width:0"><b>Open "hoshi-mutual.jp/hana"</b><span>QR code from Hoshi Mutual Life</span></div></div>
+        <div class="mode"><span>VIDEO</span><b>PHOTO</b><span>PORTRAIT</span></div>
+        <div class="shutter"></div>
+      </div>
+
+      <!-- landing -->
+      <div class="scr off" id="land">
+        <div class="url">🔒 hoshi-mutual.jp/hana</div>
+        <div class="brand"><i></i>HOSHI MUTUAL LIFE</div>
+        <div class="lf2" id="lf2"></div>
+        <h2>Hi, I'm Hana</h2>
+        <p>Hoshi Mutual's AI assistant. Ask me anything about protecting your family, in English or 日本語. It takes about 5 minutes.</p>
+        <button class="pick web" id="pickWeb"><span class="pi">💬</span><div><b>Chat here</b><span>Right in your browser, nothing to install</span></div><span class="ar">›</span></button>
+        <button class="pick ln" id="pickLine"><span class="pi">L</span><div><b>Chat on LINE</b><span>Add @hoshimutual and pick it up anytime</span></div><span class="ar">›</span></button>
+        <small>Hana is an AI assistant, not a licensed advisor · Privacy</small>
+      </div>
+
+      <!-- LINE add friend -->
+      <div class="scr off" id="lineadd">
+        <div class="top">LINE</div>
+        <div class="ic2" id="lic"></div>
+        <h2>Hoshi Mutual Life</h2>
+        <div class="oa">✓ Official account · @hoshimutual</div>
+        <div class="stats"><div><b>48,210</b>Friends</div><div><b>Hana</b>AI assistant</div></div>
+        <p>Chat with Hana about life insurance, and book time with an advisor when you're ready.</p>
+        <button class="add" id="addFriend">Add friend</button>
+      </div>
+
+      <!-- client mobile site -->
+      <div class="scr off" id="site">
+        <div class="url">🔒 hoshi-mutual.jp/family</div>
+        <div class="nav"><span><i></i>HOSHI MUTUAL</span><span style="font-size:18px;letter-spacing:0">☰</span></div>
+        <div class="hero2"><div class="ill"></div><h3>Protection for your growing family</h3><p>Plans for new parents, from ¥2,600 a month.</p></div>
+        <div class="sk"></div><div class="sk s"></div>
+        <div class="cards2"><div></div><div></div></div>
+        <div class="launch" id="launch"><div class="tip">Hi! Questions about family plans? I can help.</div><div class="lb" id="lbf"></div></div>
+      </div>
+
+      <!-- client app splash -->
+      <div class="scr off" id="appsplash"><i></i><b>Hoshi Mutual</b><span style="font-size:12px;opacity:.75">Opening chat with Hana</span></div>
+
+      <!-- loading -->
+      <div class="scr off" id="load">
+        <div class="url">🔒 hoshi-mutual.jp/hana</div>
+        <div class="lf" id="lf"></div>
+        <b>Hana is on her way</b>
+        <div class="bar"><i id="lbar"></i></div>
+      </div>
+
+      <!-- chat -->
+      <div class="scr off" id="chat">
+        <div class="ah"><span class="back">‹</span><div class="av" id="hav"></div><div class="who"><b>Hana</b><span>AI assistant</span></div><button class="slbtn" id="slBtn" aria-label="Your shortlist">☆<i id="slCount">0</i></button><div class="lang"><span class="on">EN</span><span class="jp">日本語</span></div><span class="x">✕</span></div>
+        <div class="ab" id="ab"></div>
+        <div class="hmorph" id="hmorph"></div>
+        <div class="af"><span class="plus">+</span><div class="f" id="field">Ask Hana anything</div><button class="send" aria-label="Send"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+        <div class="sheet-bg" id="sbg"></div>
+        <div class="sheet" id="sheet">
+          <div class="grab"></div>
+          <h3>Confirm your appointment</h3>
+          <div class="sum" id="sum">Thu, Jan 8 · 10:00 · Shibuya branch with Advisor Sato</div>
+          <label class="fld"><span>Your name</span><div id="fName"></div></label>
+          <label class="fld"><span>Phone or LINE ID</span><div id="fPhone"></div></label>
+          <div class="share"><span class="tg" id="tgShare"></span><div><b>Share this chat with Advisor Sato</b>So you don't have to explain everything again. You can delete it anytime.</div></div>
+          <button class="cta" id="confirm">Confirm booking</button>
+        </div>
+        <div class="sheet-bg" id="slBg"></div>
+        <div class="sheet" id="slSheet"><div class="grab"></div><h3>Your shortlist <span id="slMeta"></span></h3><div class="sum">Plans you saved. Advisor Sato sees these too if you share your chat.</div><div id="slList"></div><button class="cta" id="slDone">Done</button></div>
+        <div class="toast" id="toast"></div>
+      </div>
+
+      <div class="home" id="home"></div>
+    </div></div>
+  </div>
+
+  <aside class="right">
+    <h4>What Ryoma does behind the scenes</h4>
+    <div class="log" id="log"></div>
+    <div id="briefSlot"></div>
+  </aside>
+</div>
+
+<div class="demo" id="demo"><span class="lab">Demo</span><button id="dPlay">▶ Play</button><button id="dReset">Restart</button><span class="lab">Space pauses · H hides</span></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const EXPR={
+  calm:{brow:[0,0],eye:'open',mouth:'M44 70 Q50 74 56 70'},
+  happy:{brow:[-2,-2],eye:'smile',mouth:'M41 68 Q50 79 59 68'},
+  thinking:{brow:[-3,2],eye:'side',mouth:'M45 72 Q50 71 55 70'},
+  concerned:{brow:[3,-3],eye:'open',mouth:'M44 73 Q50 69 56 73'},
+  reassuring:{brow:[-1,-1],eye:'soft',mouth:'M42 69 Q50 76 58 69'},
+  excited:{brow:[-4,-4],eye:'wide',mouth:'M41 67 Q50 81 59 67'}
+};
+function face(kind='hana',ex='calm',opts={}){
+  const p={hana:{skin:'#F6D7C3',hair:'#2B2340',acc:'#146AE1',shirt:'#146AE1'},
+           kenji:{skin:'#EFCDB4',hair:'#1E2430',acc:'#8E59FF',shirt:'#19498F'},
+           mika:{skin:'#F4D3BF',hair:'#5A3524',acc:'#60D39C',shirt:'#60D39C'},
+           base:{skin:'#FFE3CF',hair:'#59BEFF',acc:'#F4CB58',shirt:'#F4CB58'},
+           samurai:{skin:'#F2CDB0',hair:'#1A1A2E',acc:'#FF5555',shirt:'#142D57'}}[kind];
+  const e=EXPR[ex]||EXPR.calm;
+  let eyes;
+  if(e.eye==='smile')eyes='<path d="M36 58 Q40 54 44 58" stroke="#2B2340" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M56 58 Q60 54 64 58" stroke="#2B2340" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+  else if(e.eye==='soft')eyes='<g class="blinker"><ellipse cx="40" cy="57" rx="3.2" ry="3" fill="#2B2340"/><ellipse cx="60" cy="57" rx="3.2" ry="3" fill="#2B2340"/></g><path d="M35 54 Q40 52 45 54M55 54 Q60 52 65 54" stroke="#2B2340" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
+  else if(e.eye==='side')eyes='<g class="blinker"><ellipse cx="42" cy="56" rx="3.2" ry="3.8" fill="#2B2340"/><ellipse cx="62" cy="56" rx="3.2" ry="3.8" fill="#2B2340"/></g>';
+  else if(e.eye==='wide')eyes='<g class="blinker"><ellipse cx="40" cy="57" rx="4" ry="4.8" fill="#2B2340"/><ellipse cx="60" cy="57" rx="4" ry="4.8" fill="#2B2340"/><circle cx="41.5" cy="55" r="1.4" fill="#fff"/><circle cx="61.5" cy="55" r="1.4" fill="#fff"/></g>';
+  else eyes='<g class="blinker"><ellipse cx="40" cy="57" rx="3.4" ry="4" fill="#2B2340"/><ellipse cx="60" cy="57" rx="3.4" ry="4" fill="#2B2340"/><circle cx="41" cy="55.5" r="1.1" fill="#fff"/><circle cx="61" cy="55.5" r="1.1" fill="#fff"/></g>';
+  const hairBack=(kind==='kenji'||kind==='samurai')?'':'<path d="M22 50 Q20 86 30 96 L70 96 Q80 86 78 50 Z" fill="'+p.hair+'"/>';
+  const hairTop=kind==='samurai'
+    ?'<path d="M28 50 Q28 27 50 26 Q72 27 72 50 Q68 40 50 40 Q32 40 28 50Z" fill="'+p.hair+'"/><rect x="27" y="40" width="46" height="6" rx="2" fill="#fff"/><circle cx="50" cy="43" r="3.2" fill="'+p.acc+'"/><path d="M45 27 Q50 12 55 27Z" fill="'+p.hair+'"/><rect x="46" y="24" width="8" height="3" rx="1" fill="'+p.acc+'"/>'
+    :kind==='kenji'
+    ?'<path d="M28 50 Q28 26 50 25 Q72 26 72 50 Q66 38 50 38 Q38 38 28 50Z" fill="'+p.hair+'"/>'
+    :kind==='base'
+    ?'<path d="M27 52 Q25 24 50 23 Q75 24 73 52 Q70 40 60 36 Q52 44 38 42 Q31 44 27 52Z" fill="'+p.hair+'"/><circle cx="50" cy="20" r="6" fill="'+p.acc+'"/>'
+    :'<path d="M26 54 Q24 24 50 23 Q76 24 74 54 Q72 40 62 34 Q50 44 34 40 Q28 44 26 54Z" fill="'+p.hair+'"/><circle cx="70" cy="38" r="3.5" fill="'+p.acc+'"/>';
+  return `<svg class="char ${opts.cls||''}" viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">
+    ${hairBack}
+    <path d="M24 100 Q26 82 50 80 Q74 82 76 100Z" fill="${p.shirt}"/>
+    <path d="M44 78 L50 86 L56 78Z" fill="#fff" opacity=".9"/>
+    <rect x="44" y="70" width="12" height="11" rx="4" fill="${p.skin}"/>
+    <ellipse cx="50" cy="55" rx="22" ry="24" fill="${p.skin}"/>
+    ${hairTop}
+    <g transform="translate(0 ${e.brow[0]})"><path d="M34 49 Q40 46 45 48" stroke="#2B2340" stroke-width="1.8" fill="none" stroke-linecap="round" transform="rotate(${e.brow[0]*2} 40 48)"/></g>
+    <g transform="translate(0 ${e.brow[1]})"><path d="M55 48 Q60 46 66 49" stroke="#2B2340" stroke-width="1.8" fill="none" stroke-linecap="round" transform="rotate(${-e.brow[1]*2} 60 48)"/></g>
+    ${eyes}
+    <ellipse cx="34" cy="65" rx="4" ry="2.4" fill="#FF9C8A" opacity=".35"/><ellipse cx="66" cy="65" rx="4" ry="2.4" fill="#FF9C8A" opacity=".35"/>
+    <path class="mouth-shut" d="${e.mouth}" stroke="#9A3C3C" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <ellipse class="mouth-open" cx="50" cy="71" rx="4.6" ry="3.6" fill="#9A3C3C"/>
+  </svg>`;
+}
+
+function qrSvg(seed=7){let x=seed;const r=()=>(x=(x*9301+49297)%233280)/233280;let s='';const N=25;
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){const f=(i<7&&j<7)||(i<7&&j>N-8)||(i>N-8&&j<7);if(!f&&r()>.52)s+=`<rect x="${j}" y="${i}" width="1" height="1"/>`}
+ const fd=(a,b)=>`<rect x="${b}" y="${a}" width="7" height="7"/><rect x="${b+1}" y="${a+1}" width="5" height="5" fill="#fff"/><rect x="${b+2}" y="${a+2}" width="3" height="3"/>`;
+ return `<svg viewBox="0 0 25 25" fill="#142D57" shape-rendering="crispEdges" aria-label="QR code preview">${s}${fd(0,0)}${fd(0,18)}${fd(18,0)}</svg>`}
+let SPEED=1,PAUSED=false,PLAYING=false,AUTO=false;
+const QP=new URLSearchParams(location.search);
+const VISITOR=document.documentElement.dataset.mode==='visitor'||QP.get('mode')==='visitor';if(VISITOR)document.documentElement.dataset.mode='visitor';
+const SETUP=VISITOR?'web':['landing','line','web','site','app'].includes(QP.get('setup'))?QP.get('setup'):'web';
+let CH='web'; /* the channel the customer ends up in */
+const PH=()=>CH==='line'?'Aa':'Ask Hana anything';
+async function sleep(ms){let left=ms/SPEED;while(left>0){const t=Math.min(left,40);await new Promise(r=>setTimeout(r,t));if(!PAUSED)left-=t}}
+
+/* ---------- setup ---------- */
+function posterHTML(){return `<div class="brand"><i></i>HOSHI MUTUAL LIFE</div><h2>Expecting? Ask Hana what your family needs.</h2><div class="jp">5 minutes · no sign-up · English or 日本語</div><div class="hana">${face('hana','happy')}</div><div class="qr" id="pqr">${qrSvg(11)}<b>SCAN TO CHAT</b></div>`}
+
+if(!VISITOR)$('#p2').innerHTML='<img src="subway-poster.jpg" alt="">'; /* the visitor page skips the camera */
+function placeQR(){const sc=$('#scene'),h=$('#pqr');if(!sc||!h)return;const W=sc.clientWidth,H=sc.clientHeight,k=Math.max(W/1050,H/1120),ox=(W-1050*k)*.5,oy=(H-1120*k)*.42;
+  Object.assign(h.style,{left:(ox+578*k)+'px',top:(oy+495*k)+'px',width:(106*k)+'px',height:(106*k)+'px'})}
+new ResizeObserver(placeQR).observe($('#scene'));placeQR();$('#scene .photo').addEventListener('load',placeQR);
+$('#bi').innerHTML=face('hana','happy');$('#lf2').innerHTML=face('hana','happy');$('#lic').innerHTML=face('hana','happy');$('#lbf').innerHTML=face('hana','happy');
+$$('#seg button').forEach(b=>{b.classList.toggle('on',b.dataset.v===SETUP);b.onclick=()=>{const u=new URLSearchParams(location.search);u.set('setup',b.dataset.v);location.href=location.pathname+'?'+u.toString()+location.hash}});
+if(SETUP==='site'){$('#banner b').textContent='Open "hoshi-mutual.jp/family"';}
+if(SETUP==='app'){$('#banner b').textContent='Open in Hoshi Mutual';$('#banner span').textContent='Opens the Hoshi Mutual app';$('#bi').style.background='#142D57'}
+if(SETUP==='line'){$('#banner b').textContent='Open in LINE';$('#banner span').textContent='Official account @hoshimutual';$('#bi').style.background='#06C755'}$('#lf').innerHTML=face('hana','happy');$('#hav').innerHTML=face('hana','calm');
+
+function fit(){const w=$('#pw');if(innerWidth<=760){w.style.transform='';return}const s=Math.min(1,(innerHeight-56)/812);w.style.transform=`scale(${s})`;w.style.margin=`${-(812*(1-s))/2}px ${-(390*(1-s))/2}px`}
+addEventListener('resize',fit);fit();
+
+/* ---------- helpers ---------- */
+function show(id){$$('.scr').forEach(s=>s.classList.toggle('off',s.id!==id&&!(id==='chat'&&CH==='site'&&s.id==='site')));const dark=id==='cam'||id==='appsplash'||(id==='chat'&&(CH==='line'||CH==='app'));$('#sbar').classList.toggle('light',dark);$('#home').classList.toggle('light',dark)}
+function stage(s){const order=['meet','learn','compare','connect'];const i=order.indexOf(s);$$('#stages span').forEach((e,j)=>{e.classList.toggle('on',j===i);e.classList.toggle('done',j<i)})}
+const ab=()=>$('#ab');
+function scrollDown(){const a=ab();a.scrollTop=a.scrollHeight}
+function log(icon,bg,title,sub){const l=$('#log');$$('#log .ev').forEach(e=>e.classList.add('old'));const d=document.createElement('div');d.className='ev';d.innerHTML=`<span class="ei" style="background:${bg}">${icon}</span><div><b>${title}</b><span>${sub}</span></div>`;l.append(d);while(l.children.length>5)l.firstChild.remove()}
+function tapAt(el){const sc=$('#screen').getBoundingClientRect(),r=el.getBoundingClientRect(),k=sc.width/$('#screen').offsetWidth;const t=document.createElement('div');t.className='tap';t.style.left=((r.left+r.width/2-sc.left)/k)+'px';t.style.top=((r.top+r.height/2-sc.top)/k)+'px';$('#screen').append(t);setTimeout(()=>t.remove(),700)}
+/* waits for a real tap, or taps for you while the demo plays */
+function waitTap(el,delay=1100){if(VISITOR){el.classList.add('nudge');const h=el.matches('.star')?'Tap the star to save this plan':el.id==='slBtn'?'Tap the star up top to see your shortlist':'';if(h)coach(h)}return new Promise(res=>{let done=false;const go=()=>{if(done)return;done=true;el.removeEventListener('click',go);el.classList.remove('nudge');coach('');tapAt(el);res()};el.addEventListener('click',go);autoAfter(delay,()=>done,go)})}
+async function autoAfter(delay,isDone,go){await sleep(delay);while(!isDone()&&!AUTO)await sleep(120);if(!isDone()){if(AUTO&&delay)await sleep(0);go()}}
+async function typing(ms=900){const r=document.createElement('div');r.className='row bot';r.innerHTML=`<span class="fx">${face('hana','thinking')}</span><div class="bub typing"><i></i><i></i><i></i></div>`;ab().append(r);hmSet('thinking',false,true);scrollDown();await sleep(ms);r.remove()}
+async function hana(html,{ex='calm',cite=null,wait=900}={}){await typing(wait);const r=document.createElement('div');r.className='row bot';r.innerHTML=`<span class="fx">${face('hana',ex)}</span><div class="bub">${html}${cite?`<div><span class="cite">✦ ${cite}</span></div>`:''}</div>`;ab().append(r);$('#hav').innerHTML=face('hana',ex);hmSet(ex,true);scrollDown();return r.querySelector('.bub')}
+async function typeField(text){const f=$('#field');f.classList.add('typing-in');f.textContent='';for(let i=0;i<text.length;i++){f.textContent=text.slice(0,i+1);await sleep(28)}await sleep(250)}
+function coach(t){let c=$('#coach');if(!c){c=document.createElement('div');c.id='coach';c.className='coach';$('#chat').append(c)}if(t)c.textContent=t;c.classList.toggle('on',!!t)}
+/* visitor mode: the customer's typed lines become one suggested reply to tap */
+function suggest(text){return new Promise(res=>{const c=document.createElement('div');c.className='chips sug';c.innerHTML='<div class="hint">Tap to send</div><button></button>';const b=c.querySelector('button');b.textContent=text;b.insertAdjacentHTML('beforeend','<i>›</i>');ab().append(c);scrollDown();b.addEventListener('click',()=>{tapAt(b);b.classList.add('pick');setTimeout(()=>{c.remove();res()},250)},{once:true})})}
+async function me(text,typed=false){if(typed&&VISITOR){await suggest(text);typed=false}if(typed){await typeField(text);await sleep(150);tapAt($('.af .send'))}const f=$('#field');f.classList.remove('typing-in');f.textContent=PH();const m=document.createElement('div');m.className='me';m.textContent=text;ab().append(m);scrollDown();await sleep(350)}
+async function chips(list,pick){const c=document.createElement('div');c.className='chips';c.innerHTML=list.map(t=>`<button>${t}</button>`).join('');ab().append(c);scrollDown();
+  const btns=[...c.querySelectorAll('button')];
+  const chosen=await new Promise(res=>{let done=false;btns.forEach((b,i)=>b.addEventListener('click',()=>{if(done)return;done=true;tapAt(b);res(i)}));autoAfter(1300,()=>done,()=>{done=true;tapAt(btns[pick]);res(pick)})});
+  btns[chosen].classList.add('pick');await sleep(300);c.classList.add('used');await me(list[chosen]);return chosen}
+async function fillField(el,text){el.classList.add('focus');el.innerHTML='<span class="cur"></span>';for(let i=0;i<text.length;i++){el.innerHTML=text.slice(0,i+1).replace(/</g,'&lt;')+'<span class="cur"></span>';await sleep(45)}el.textContent=text;el.classList.remove('focus')}
+
+/* ---------- the flow ---------- */
+async function scan(){
+  if(VISITOR){CH='web';show('load');await sleep(100);$('#lbar').style.width='100%';await sleep(1300);return}
+  show('cam');stage(null);
+  await sleep(900);
+  $('#pqr').classList.add('ping');
+  $('#cam').classList.add('zoom');await sleep(1700);
+  $('#cam').classList.add('found');await sleep(400);
+  $('#banner').classList.add('on');
+  log('▦','#F1EBFF','QR scan · Shinjuku Station, East exit','Sign #7 · 8:14 on a Tuesday · source saved for the dashboard');
+  await waitTap($('#banner'),1300);
+  $('#banner').classList.remove('on');
+  if(SETUP==='landing'){
+    show('land');
+    log('🌐','#EEF9FF','Landing page opens','The client chose a landing page, so the customer picks web chat or LINE');
+    const w=$('#pickWeb'),l=$('#pickLine');
+    CH=await new Promise(res=>{let done=false;const go=(el,v)=>{if(done)return;done=true;tapAt(el);res(v)};w.onclick=()=>go(w,'web');l.onclick=()=>go(l,'line');autoAfter(2400,()=>done,()=>QP.get('pick')==='line'?go(l,'line'):go(w,'web'))});
+    await sleep(400);
+  } else CH=SETUP;
+  if(CH==='line'){
+    $('#chat').classList.add('line');$('#field').textContent=PH();
+    show('lineadd');
+    await waitTap($('#addFriend'),1400);
+    $('#addFriend').textContent='✓ Added';await sleep(600);
+    log('💬','#E6F9EE','Opens in LINE','Friend added to @hoshimutual. Same Hana v1.3, through the LINE Messaging API');
+  } else if(CH==='site'){
+    show('site');
+    log('🌐','#EEF9FF','Client\'s mobile site opens','The family plans page, with Hana embedded as a chat launcher');
+    await waitTap($('#launch .lb'),1800);
+    $('#chat').classList.add('site');$('#launch').style.display='none';
+    log('💬','#EEF9FF','Hana opens on top of the page','One line of embed code from Channels. The customer never leaves the site');
+  } else if(CH==='app'){
+    $('#chat').classList.add('app');
+    show('appsplash');
+    log('📱','#EEF9FF','Opens the Hoshi Mutual app','The QR deep link launches the app\'s chat. Hana runs inside it through the Ryoma API');
+    await sleep(1600);
+  } else {
+    show('load');await sleep(100);$('#lbar').style.width='100%';
+    log('🌐','#EEF9FF','Web chat opens in the browser','No app, no sign-up. Hana v1.3, Japanese first, English on request');
+    await sleep(1300);
+  }
+}
+const HELP=`Here's what I can help with today:<div class="help"><div><i>🛡</i>Find coverage that fits your family</div><div><i>💬</i>Explain insurance in plain words</div><div><i>⚖</i>Compare plans side by side</div><div><i>☆</i>Save plans to your shortlist</div><div><i>📅</i>Book time with a licensed advisor</div></div>`;
+async function meet(){
+  show('chat');stage('meet');ab().innerHTML='';
+  if(CH==='line'){
+    await hana("Thanks for adding Hoshi Mutual! I'm Hana, our AI assistant. Take your time, there are no wrong questions here. 😊",{ex:'happy',wait:900});
+    const d=document.createElement('div');d.className='disc';d.innerHTML='<i>ⓘ</i> Hana is an AI assistant, not a licensed advisor';ab().append(d);
+    log('🛡','#FFECEC','Disclosure shown','Guardrail from Persona Studio, required at the start of every chat');
+    await hana(HELP,{ex:'happy',wait:900});log('☰','#EEF9FF','Opening guidance shown','Hana lists what she can help with, so nobody has to guess');await sleep(900);
+    await hana("What's on your mind today?",{ex:'happy',wait:700});
+    await chips(["We're expecting a baby","Just browsing","Talk to a person"],0);
+    return;
+  }
+  const h=document.createElement('div');h.className='hero';h.innerHTML=`<div class="big" id="bigf">${face('hana','happy',{cls:'talk'})}</div><b>Hi, I'm Hana</b><div class="cap" id="cap"></div>`;ab().append(h);
+  const cap=$('#cap'),txt=CH==='app'?"Welcome back, Hamada-san. Take your time, there are no wrong questions here.":"Thanks for stopping by on your way out of the station. Take your time, there are no wrong questions here.";
+  const hm=$('#hmorph');hm.innerHTML=face('hana','happy',{cls:'talk'});hm.classList.add('on');dock();const ch=$('#hmorph .char');const t=setInterval(()=>ch&&ch.classList.toggle('talk',Math.random()>.35),110);
+  for(let i=0;i<txt.length;i+=2){cap.textContent=txt.slice(0,i+2);await sleep(34)}
+  clearInterval(t);ch&&ch.classList.remove('talk');
+  const d=document.createElement('div');d.className='disc';d.innerHTML='<i>ⓘ</i> I\'m an AI assistant, not a licensed advisor';ab().append(d);
+  log('🛡','#FFECEC','Disclosure shown','Guardrail from Persona Studio, required at the start of every chat');
+  if(CH==='app')log('👤','#F1EBFF','Signed-in customer','The app shares who they are and what they already hold, with their consent');
+  await hana(HELP,{ex:'happy',wait:900});log('☰','#EEF9FF','Opening guidance shown','Hana lists what she can help with, so nobody has to guess');await sleep(900);
+    await hana("What's on your mind today?",{ex:'happy',wait:700});
+  await chips(["We're expecting a baby","Just browsing","Talk to a person"],0);
+}
+async function learn(){
+  stage('learn');
+  await hana("Congratulations! 🎉 Are you thinking about protecting your family's income, saving for your child, or both?",{ex:'excited'});
+  await me("Honestly I don't even know what life insurance does",true);
+  log('✦','#F4EEFF','Literacy read: beginner','Hana switches to everyday words and shorter answers');
+  await hana(`No problem, most people don't. Life insurance pays your family money if something happens to you, so they can keep up with rent and daily costs. A <span class="term">term</span> plan covers a set number of years, like until your child grows up.`,{ex:'reassuring',cite:'Term Life 20 Policy Terms, p. 42',wait:1300});
+  log('📄','#EEF9FF','Answer cited','From Term Life 20 Policy Terms, p. 42 · approved in the knowledge base');
+  await sleep(500);
+  await me("Should I just put that money in tech stocks?",true);
+  await hana("Stock picks are outside what I can help with, so I'll leave that one for the experts. What I can do is make sure your family is protected first.",{ex:'calm',wait:1000});
+  log('↪','#FFF6DA','Off-topic question redirected','Investment advice is off limits for Hana, per Guardrails');
+}
+async function compare(){
+  stage('compare');
+  await sleep(900);await hana("Roughly how much could you put toward this each month?",{ex:'calm',wait:700});
+  const i=await chips(['Under ¥5,000','About ¥8,000','¥12,000 or more'],1);
+  const b=await hana("Here are two that fit a growing family around ¥8,000 a month. Together they come to ¥8,000.",{ex:'happy',wait:1100});
+  const p=document.createElement('div');p.className='plans';b.append(p);
+  for(const [n,pr,why,fit,best] of [['Term Life 20','¥5,400/mo','Pays your family if something happens to you, until your child turns 20.',['Lowest cost','Covers your income'],1],['Education Endowment','¥2,600/mo','Saves for school, and keeps paying out even if you can\'t keep paying.',['School funds','Guaranteed']]]){
+    const c=document.createElement('div');c.className='plan'+(best?' best':'');c.dataset.n=n;PLANS[n]=pr;c.innerHTML=`<button class="star" aria-label="Save to shortlist"><span>☆</span></button>${best?'<div class="tag">Best first step</div>':''}<div class="t"><b>${n}</b><span>${pr}</span></div><p>${why}</p><div class="fit">${fit.map(f=>`<em>✓ ${f}</em>`).join('')}</div>`;p.append(c);scrollDown();await sleep(500)}
+  log('▤','#E6F7EE','Plans from the product catalog','Matched on "Recommend when": new baby, budget under ¥10,000');
+  await shortlistDemo();
+  await me("Does this overlap with what I get through work?",true);
+}
+async function connect(){
+  stage('connect');
+  await hana("Good question, and that's one an advisor should check with you. I can book one near you and send them our chat, so you won't have to start over.",{ex:'reassuring',wait:1100});
+  log('🤝','#EEF9FF','Handoff rule met','Shortlist and budget confirmed, plus a question only an advisor can answer');
+  const b=await hana("Advisor Sato is at the Shibuya branch, one stop away.",{ex:'happy',wait:700});
+  const a=document.createElement('div');a.className='adv';
+  a.innerHTML=`<div class="ap"><span class="ph">S</span><div style="flex:1"><b>Advisor Sato</b><span>Shibuya branch · English, 日本語 · ★ 4.8</span></div></div>
+   <div class="slots"><div class="k">Pick a day</div><div class="days">${[['Tue','6'],['Wed','7'],['Thu','8'],['Fri','9']].map(([d,n])=>`<button>${d}<b>${n}</b></button>`).join('')}</div>
+   <div class="k">Pick a time</div><div class="times">${['10:00','13:30','17:00'].map(t=>`<button>${t}</button>`).join('')}</div>
+   <div class="how"><button class="on">In branch</button><button>Video call</button></div>
+   <button class="cta" id="bookBtn" disabled>Book this time</button></div>`;
+  b.append(a);scrollDown();if(VISITOR)coach('Pick a day and a time, then book');
+  const days=[...a.querySelectorAll('.days button')],times=[...a.querySelectorAll('.times button')],how=[...a.querySelectorAll('.how button')];
+  how.forEach(h=>h.onclick=()=>{how.forEach(x=>x.classList.remove('on'));h.classList.add('on')});
+  let D=null,T=null;const chk=()=>$('#bookBtn').disabled=!(D!=null&&T!=null);
+  days.forEach((d,i)=>d.onclick=()=>{days.forEach(x=>x.classList.remove('on'));d.classList.add('on');D=i;chk()});
+  times.forEach((t,i)=>t.onclick=()=>{times.forEach(x=>x.classList.remove('on'));t.classList.add('on');T=i;chk()});
+  if(AUTO){await sleep(1200);tapAt(days[2]);days[2].click();await sleep(700);tapAt(times[0]);times[0].click();await sleep(700)}
+  await new Promise(res=>{const bb=$('#bookBtn');let done=false;const go=()=>{if(done||bb.disabled)return;done=true;tapAt(bb);res()};bb.addEventListener('click',go);
+    autoAfter(400,()=>done,async()=>{if(D==null){tapAt(days[2]);days[2].click();await sleep(600)}if(T==null){tapAt(times[0]);times[0].click();await sleep(600)}go()})});
+  const dn=['Tue, Jan 6','Wed, Jan 7','Thu, Jan 8','Fri, Jan 9'][D],tn=['10:00','13:30','17:00'][T],hw=$$('.how button').findIndex(x=>x.classList.contains('on'))?'Video call':'Shibuya branch';
+  coach('');
+  $('#sum').textContent=`${dn} · ${tn} · ${hw} with Advisor Sato`;
+  $('#sbg').classList.add('on');$('#sheet').classList.add('on');$('#fName').innerHTML='';$('#fPhone').innerHTML='';$('#tgShare').classList.remove('on');
+  await sleep(700);
+  if(CH==='app'){$('#fName').textContent='Hamada Shigeru';$('#fPhone').textContent='090-1234-5678';$('#tgShare').classList.add('on');await sleep(600)}
+  else if(AUTO){await fillField($('#fName'),'Hamada Shigeru');await sleep(200);await fillField($('#fPhone'),'090-1234-5678');await sleep(400);tapAt($('#tgShare'));$('#tgShare').classList.add('on');await sleep(700)}
+  else{$('#fName').textContent='Hamada Shigeru';$('#fPhone').textContent='090-1234-5678';$('#tgShare').classList.add('on');$('#tgShare').onclick=e=>e.target.classList.toggle('on')}
+  $('#confirm').classList.add('press');await waitTap($('#confirm'),500);$('#confirm').classList.remove('press');
+  $('#sbg').classList.remove('on');$('#sheet').classList.remove('on');a.classList.add('locked');$('#bookBtn').textContent='✓ Booked';
+  await sleep(500);
+  const ok=await hana("You're all set! See you there, and congratulations again. 💙",{ex:'excited',wait:800});
+  const c=document.createElement('div');c.className='ok';c.innerHTML=`<div class="oh">✓ Booked with Advisor Sato</div><div class="ob"><b>${dn} · ${tn}</b><span>${hw==='Video call'?(CH==='line'?'Video call · link sent here in LINE':'Video call · link sent by text'):'Shibuya branch, 2-1 Dogenzaka · 3 min from the station'}</span><span>Advisor Sato has your chat, so you can pick up where you left off.</span></div><div class="oa"><button>Add to calendar</button><button>${CH==='line'?'Remind me here':CH==='app'?'See in My policies':'Save to LINE'}</button></div>`;
+  ok.append(c);scrollDown();
+  log('⟳','#E8F4FD','Lead YT-10234 created in Salesforce','Source, shortlist, budget and transcript attached · Advisor Sato notified');
+  await sleep(900);
+  briefing(dn,tn,hw);
+}
+function briefing(dn,tn,hw){
+  $('#briefSlot').innerHTML=`<div class="brief"><div class="bh"><span class="ph">S</span><div><b>Advisor Sato's briefing</b><span>Arrived 8:19 · 5 min 12 s after the scan</span></div></div><div class="bb">
+   <div class="kv"><span>Customer</span><div>Hamada Shigeru · first child on the way</div></div>
+   <div class="kv"><span>Meeting</span><div>${dn} · ${tn} · ${hw}</div></div>
+   <div class="kv"><span>Came from</span><div>QR sign #7, Shinjuku East exit · ${{line:'LINE',app:'Hoshi Mutual app',site:'chat on the family plans page',web:'web chat'}[CH]}</div></div>
+   <div class="kv"><span>Knows</span><div>Beginner. Explain term life simply.</div></div>
+   <div class="kv"><span>Readiness</span><div>Ready to meet. Booked in the first chat.</div></div>
+   <div class="kv"><span>Shortlist</span><div>${SL.length?SL.join(', ')+' · about '+yen(slTotal())+'/mo':'Nothing saved yet'}</div></div>
+   <div class="q"><b style="font-weight:600">Answer first:</b> does this overlap with coverage from work?</div>
+   <div class="sf">⟳ Synced to Salesforce</div></div></div>`;
+}
+const FLOW=[scan,meet,learn,compare,connect];
+
+/* ---------- floating portrait ---------- */
+const easeIO=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function dock(){const m=$('#hmorph'),hb=$('#bigf'),a=ab(),ah=$('#chat .ah');if(!m||!hb||!m.classList.contains('on'))return;
+  const st=a.scrollTop,hx=a.offsetLeft+hb.offsetLeft,hy=a.offsetTop+hb.offsetTop-st;
+  const ts=80,tx=CH==='app'?34:16,ty=ah.offsetTop+ah.offsetHeight-ts*.55;
+  const p=easeIO(Math.max(0,Math.min(1,st/(hb.offsetTop+200)))),s=(132+(ts-132)*p)/132;
+  m.style.transform=`translate(${hx+(tx-hx)*p}px,${hy+(ty-hy)*p}px) scale(${s})`;m.classList.toggle('docked',p>.98)}
+let flapT=null;
+function hmSet(ex,talk=false,busy=false){const m=$('#hmorph');if(!m||!m.classList.contains('on'))return;
+  clearInterval(flapT);m.innerHTML=face('hana',ex);m.classList.toggle('busy',busy);
+  if(talk){const ch=m.querySelector('.char');let n=0;flapT=setInterval(()=>{if(PAUSED)return;ch.classList.toggle('talk',Math.random()>.35);if(++n>14){clearInterval(flapT);ch.classList.remove('talk')}},110)}}
+ab().addEventListener('scroll',()=>requestAnimationFrame(dock),{passive:true});
+addEventListener('resize',()=>requestAnimationFrame(dock));
+
+/* ---------- shortlist ---------- */
+const PLANS={},SL=[];
+const yen=n=>'¥'+n.toLocaleString('en-US');
+const prNum=n=>+String(PLANS[n]||'0').replace(/[^0-9]/g,'');
+const slTotal=()=>SL.reduce((s,n)=>s+prNum(n),0);
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1800)}
+function slSync(){const b=$('#slBtn');$('#slCount').textContent=SL.length;b.classList.toggle('has',SL.length>0);b.firstChild.textContent=SL.length?'★':'☆';
+  $$('.plan').forEach(p=>p.querySelector('.star')?.classList.toggle('on',SL.includes(p.dataset.n)));renderSL()}
+function slAdd(n,how){if(SL.includes(n))return;SL.push(n);slSync();const b=$('#slBtn');b.classList.add('bump');setTimeout(()=>b.classList.remove('bump'),250);toast('★ Saved to your shortlist');
+  log('★','#FFF6DA','Saved to shortlist: '+n,{star:'The customer tapped the star',offer:'Hana offered and the customer said yes',ask:'The customer asked Hana to save it'}[how]||'Saved')}
+function slRemove(n){const i=SL.indexOf(n);if(i<0)return;SL.splice(i,1);slSync();log('☆','#F5F7F8','Removed from shortlist: '+n,'The customer took it off while reviewing')}
+function renderSL(){const l=$('#slList');if(!l)return;$('#slMeta').textContent=SL.length?`${SL.length} plan${SL.length>1?'s':''} · ${yen(slTotal())}/mo`:'';
+  l.innerHTML=SL.length?SL.map(n=>`<div class="sli"><span class="s">★</span><div><b>${n}</b><span>${PLANS[n]}</span></div><button class="rm" data-rm="${n}">Remove</button></div>`).join(''):'<div class="slempty">Nothing saved yet. Tap the star on any plan, or ask Hana to save it.</div>'}
+function openSL(){renderSL();$('#slBg').classList.add('on');$('#slSheet').classList.add('on')}
+function closeSL(){$('#slBg').classList.remove('on');$('#slSheet').classList.remove('on')}
+$('#slBtn').addEventListener('click',openSL);$('#slDone').addEventListener('click',closeSL);$('#slBg').addEventListener('click',closeSL);
+$('#slList').addEventListener('click',e=>{const r=e.target.closest('[data-rm]');if(r)slRemove(r.dataset.rm)});
+ab().addEventListener('click',e=>{const s=e.target.closest('.star');if(!s)return;const n=s.closest('.plan').dataset.n;SL.includes(n)?slRemove(n):slAdd(n,'star')});
+function planCard(n,pr,why,fit){PLANS[n]=pr;const c=document.createElement('div');c.className='plan';c.dataset.n=n;c.innerHTML=`<button class="star" aria-label="Save to shortlist"><span>☆</span></button><div class="t"><b>${n}</b><span>${pr}</span></div><p>${why}</p><div class="fit">${fit.map(f=>`<em>✓ ${f}</em>`).join('')}</div>`;return c}
+async function shortlistDemo(){
+  await sleep(900);
+  /* 1. the customer stars a plan */
+  const s1=$('.plan[data-n="Term Life 20"] .star');await waitTap(s1,1100);slAdd('Term Life 20','star');await sleep(900);
+  /* 2. a second product type comes up, and Hana offers to save it */
+  await me("What about hospital stays? Is there a plan for that?",true);
+  const b=await hana("There is. Medical Care Plus covers hospital stays and surgery.",{ex:'calm',cite:'Medical Care Plus Summary, p. 3',wait:1100});
+  const wrap=document.createElement('div');wrap.className='plans';wrap.append(planCard('Medical Care Plus','¥3,100/mo','Pays a set amount for each day in hospital, plus surgery costs.',['Hospital stays','Surgery']));b.append(wrap);scrollDown();
+  log('▤','#E6F7EE','Second product type','Medical plan from the catalog, kept separate from life cover');
+  await hana("Want me to save it to your shortlist, so you can compare everything in one place?",{ex:'happy',wait:800});
+  const k=await chips(['Yes, save it','Not now'],0);
+  if(k===0){slAdd('Medical Care Plus','offer');await hana("Saved! Tap the star up top to see your shortlist anytime.",{ex:'happy',wait:600})}
+  /* 3. the customer asks Hana to save one */
+  await me("Can you save the education one too?",true);
+  await typing(700);slAdd('Education Endowment','ask');
+  await hana("Done. Education Endowment is on your shortlist too.",{ex:'happy',wait:300});
+  await sleep(700);
+  /* 4. view the shortlist and take one off */
+  await waitTap($('#slBtn'),1100);openSL();
+  const before=[...SL];
+  await new Promise(res=>{let done=false;const fin=()=>{if(done)return;done=true;$('#slDone').removeEventListener('click',fin);res()};$('#slDone').addEventListener('click',fin);
+    autoAfter(1500,()=>done,async()=>{const r=$('#slList [data-rm="Medical Care Plus"]');if(r){tapAt(r);await sleep(150);r.closest('.sli').classList.add('gone');await sleep(350);slRemove('Medical Care Plus');await sleep(900)}tapAt($('#slDone'));await sleep(150);closeSL();fin()})});
+  closeSL();await sleep(500);
+  const gone=before.filter(n=>!SL.includes(n));
+  const list=SL.length?SL.join(' and '):'empty for now';
+  await hana(`${gone.length?`Got it, I took ${gone.join(' and ')} off. `:''}Your shortlist is ${list}${SL.length?`, about ${yen(slTotal())} a month`:''}.`,{ex:'reassuring',wait:900});
+  await sleep(1200);
+}
+async function run(){for(const f of FLOW)await f()}
+function setPaused(v){PAUSED=v;document.body.classList.toggle('paused',v);$('#dPlay').textContent=v?'▶ Resume':'❚❚ Pause'}
+let started=false;
+function start(){started=true;run().then(()=>{PLAYING=false;AUTO=false;$('#dPlay').textContent='✓ Done';if(VISITOR)setTimeout(outro,2200)})}
+/* ---------- visitor mode: intro and wrap-up ---------- */
+const CASE='https://jfears.com/ryoma.html';
+function intro(){return new Promise(res=>{const o=document.createElement('div');o.className='vov';o.id='vin';
+  o.innerHTML=`<div class="vf">${face('hana','happy')}</div><span class="honest">Concept prototype</span><h2>Chat with Hana</h2>
+  <p>This is a concept from my RyomaAI case study. Hana is an AI assistant for a made-up insurer, Hoshi Mutual Life, and she lives behind the QR code on the station poster.</p>
+  <p>You're Hamada Shigeru, 51, newly married with your first child on the way. You just scanned the poster on your way out of Shinjuku Station.</p>
+  <p class="sm">Hana's answers are scripted, so tap the suggested replies to keep the chat going. Nothing you do here is saved or sent anywhere.</p>
+  <button class="cta" id="vgo">Start chatting</button><a class="lnk" href="${CASE}">Read the case study</a>`;
+  $('#screen').append(o);$('#vgo').addEventListener('click',()=>{o.classList.add('out');setTimeout(()=>o.remove(),400);res()},{once:true})})}
+function outro(){const o=document.createElement('div');o.className='vov end';
+  o.innerHTML=`<span class="honest">Behind the scenes</span><h2>Here's what Advisor Sato gets before you walk in</h2>
+  <p class="sm">Hana hands off the whole conversation, so the advisor can start where the chat left off instead of starting over.</p>
+  ${$('#briefSlot').innerHTML}
+  <a class="cta" href="${CASE}" style="text-decoration:none">Back to the case study</a><a class="lnk" href="#" id="vagain">Start over</a><a class="lnk" href="#" id="vback" style="margin-top:0">See the chat again</a>`;
+  $('#screen').append(o);$('#vagain').onclick=e=>{e.preventDefault();location.reload()};$('#vback').onclick=e=>{e.preventDefault();o.classList.add('out');setTimeout(()=>o.remove(),400)}}
+function playAll(){if(!PLAYING){AUTO=true;PLAYING=true;setPaused(false);if(!started)start();return}setPaused(!PAUSED)}
+$('#dPlay').onclick=playAll;
+$('#dReset').onclick=()=>{location.reload()};
+document.addEventListener('keydown',e=>{if(e.key==='h'||e.key==='H')$('#demo').classList.toggle('hide');if(e.key===' '){e.preventDefault();playAll()}});
+const q=QP;if(q.get('speed'))SPEED=+q.get('speed');
+if(location.hash==='#autoplay'||q.get('autoplay')){$('#demo').classList.add('hide');setTimeout(playAll,800)}
+else if(VISITOR)intro().then(start); /* visitor page: a short intro, then the chat waits for taps */
+else start(); /* clickable mode: waits for your taps until you press Play */
+</script>
+</body>
+</html>
