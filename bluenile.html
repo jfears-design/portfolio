@@ -198,7 +198,7 @@ footer{background:#146ae1;color:#fff}
 (()=>{const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.12});
 document.querySelectorAll('.rise').forEach(el=>io.observe(el));})();
 </script>
-<script>(()=>{const b=document.querySelector(".to-work");if(!b)return;let y=scrollY;b.classList.add("tucked");
+<script>(()=>{const b=document.querySelector(".to-work");if(!b)return;let y=scrollY;
 addEventListener("scroll",()=>{const n=scrollY;if(Math.abs(n-y)<8)return;b.classList.toggle("tucked",n>y);y=n},{passive:true})})();</script>
 </body>
 </html>

@@ -387,7 +387,7 @@ a{color:#9ccbff}a:hover{color:#ffffff}
   addEventListener('scroll',check,{passive:true});addEventListener('resize',check);setTimeout(check,300);
 })();
 </script>
-<script>(()=>{const b=document.querySelector(".to-work");if(!b)return;let y=scrollY;b.classList.add("tucked");
+<script>(()=>{const b=document.querySelector(".to-work");if(!b)return;let y=scrollY;
 addEventListener("scroll",()=>{const n=scrollY;if(Math.abs(n-y)<8)return;b.classList.toggle("tucked",n>y);y=n},{passive:true})})();</script>
 </body>
 </html>
