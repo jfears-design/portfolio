@@ -393,7 +393,7 @@ const runIntro=async()=>{
   /* Hold for at least 3s, and until the title has typed in and the tagline has had a moment to read,
      while every hero image finishes loading (gives up waiting after 10s). */
   const ready=Promise.all(cards.map(c=>{const im=c.querySelector("img");return im.decode?im.decode().catch(()=>{}):Promise.resolve()}));
-  await Promise.race([Promise.all([new Promise(r=>setTimeout(r,3000)),typed.then(()=>new Promise(r=>setTimeout(r,1400))),Promise.race([ready,new Promise(r=>setTimeout(r,10000))])]),kick]);
+  await Promise.race([Promise.all([new Promise(r=>setTimeout(r,3000)),typed.then(()=>new Promise(r=>setTimeout(r,2400))),Promise.race([ready,new Promise(r=>setTimeout(r,10000))])]),kick]);
   unkick();
   inn.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(70px)"}],{duration:1300,easing:"cubic-bezier(.5,0,.3,1)",fill:"forwards"});
   /* The whole strip streams down through the view: Blue Nile enters first, RyomaAI lands last.
