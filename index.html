@@ -111,6 +111,10 @@ img{max-width:100%}
 .intro h1{font:400 clamp(44px,5.56vw,96px)/1 "DM Serif Display",Georgia,serif;color:#daa4fe;margin:0 0 20px}
 .intro p{margin:0;max-width:542px}
 .intro[hidden]{display:none}
+/* Typed title: every letter holds its space from the start, so nothing reflows while it types */
+.intro .ch{visibility:hidden}.intro .ch.on{visibility:visible}
+.intro .caret{display:inline-block;width:3px;margin-right:-3px;height:.82em;vertical-align:-.06em;background:currentColor;animation:caret 1.06s steps(1) infinite}
+@keyframes caret{50%{opacity:0}}
 
 .panel{position:fixed;inset:0;z-index:30;overflow-y:auto;background:var(--pg);color:var(--pi);overscroll-behavior:contain}
 .panel[hidden]{display:none}
@@ -371,10 +375,25 @@ const runIntro=async()=>{
   let unkick;const kick=new Promise(r=>{const go=e=>{if(e.type==="keydown"&&!kickKeys.includes(e.code))return;unkick();r();};
     unkick=()=>{removeEventListener("wheel",go);removeEventListener("touchmove",go);removeEventListener("keydown",go);};
     addEventListener("wheel",go,{passive:true});addEventListener("touchmove",go,{passive:true});addEventListener("keydown",go);});
+  /* The title types in one letter at a time behind a blinking caret, then the tagline fades up and in. */
+  const h1=inn.querySelector("h1"),tag=inn.querySelector("p");
+  h1.setAttribute("aria-label",h1.textContent);
+  [...h1.childNodes].forEach(n=>{if(n.nodeType!==3)return;const f=document.createDocumentFragment();
+    [...n.textContent].forEach(c=>{const s=document.createElement("span");s.className="ch";s.textContent=c;s.setAttribute("aria-hidden","true");f.append(s)});n.replaceWith(f)});
+  const chs=[...h1.querySelectorAll(".ch")],caret=document.createElement("span");caret.className="caret";caret.setAttribute("aria-hidden","true");h1.prepend(caret);
+  const tagIn=()=>tag.animate([{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:900,easing:"cubic-bezier(.2,.7,.2,1)",fill:"both"});
+  tag.style.opacity=0;let skip=false;kick.then(()=>{skip=true});
+  const typed=(async()=>{await new Promise(r=>setTimeout(r,550));
+    for(const c of chs){if(skip)break;c.classList.add("on");c.after(caret);
+      const t=c.nextSibling&&c.nextSibling.nextSibling;
+      await new Promise(r=>setTimeout(r,(t&&t.nodeName==="BR"?260:0)+45+Math.random()*55));}
+    chs.forEach(c=>c.classList.add("on"));chs[chs.length-1].after(caret);
+    tagIn();tag.style.opacity="";})();
   await Promise.race([inn.animate([{opacity:0,transform:"translateY(16px)"},{opacity:1,transform:"none"}],{duration:800,easing:"cubic-bezier(.2,.7,.2,1)",fill:"both"}).finished,kick]);
-  /* Hold for at least 3s while every hero image finishes loading (gives up waiting after 10s). */
+  /* Hold for at least 3s, and until the title has typed in and the tagline has had a moment to read,
+     while every hero image finishes loading (gives up waiting after 10s). */
   const ready=Promise.all(cards.map(c=>{const im=c.querySelector("img");return im.decode?im.decode().catch(()=>{}):Promise.resolve()}));
-  await Promise.race([Promise.all([new Promise(r=>setTimeout(r,3000)),Promise.race([ready,new Promise(r=>setTimeout(r,10000))])]),kick]);
+  await Promise.race([Promise.all([new Promise(r=>setTimeout(r,3000)),typed.then(()=>new Promise(r=>setTimeout(r,1400))),Promise.race([ready,new Promise(r=>setTimeout(r,10000))])]),kick]);
   unkick();
   inn.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(70px)"}],{duration:1300,easing:"cubic-bezier(.5,0,.3,1)",fill:"forwards"});
   /* The whole strip streams down through the view: Blue Nile enters first, RyomaAI lands last.
